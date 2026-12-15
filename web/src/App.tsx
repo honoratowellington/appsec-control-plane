@@ -8,6 +8,7 @@ import { Invite, stashInviteToken } from "./pages/Invite";
 import { ModulePage } from "./pages/ModulePage";
 import { NotFound } from "./pages/NotFound";
 import { Overview } from "./pages/Overview";
+import { Policies } from "./pages/Policies";
 import { SignIn } from "./pages/SignIn";
 import { SystemDetail } from "./pages/SystemDetail";
 import { Systems } from "./pages/Systems";
@@ -15,7 +16,7 @@ import { useSession } from "./session";
 import { AppShell } from "./shell/AppShell";
 
 const REAL_PAGES: Record<string, () => React.JSX.Element | null> = {
-  admin: Admin, audit: Audit, systems: Systems, inventory: Inventory,
+  admin: Admin, audit: Audit, systems: Systems, inventory: Inventory, policies: Policies,
 };
 
 export function App() {

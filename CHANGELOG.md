@@ -2,6 +2,15 @@
 
 ## [Unreleased] v0.3 Customer Foundation
 
+### M3 Central de políticas (2026-12-15)
+- Política desejada por escopo (organização, sistema, ativo) com versões imutáveis, concorrência otimista e evento de auditoria `policy.version` (ADR-0017).
+- Seleção exata por módulo: Critical e High, somente Critical ou somente High. "Somente High" exige confirmação explícita, porque não inclui Critical.
+- Padrões de branch validados (até 20 por módulo), linha de base diferencial ou todos os achados, modo monitor apenas; `enforce` é recusado até a v0.5 (ADR-0013).
+- Template recomendado (Critical e High em main, master, develop e dev para SAST, SCA, segredos e IaC).
+- Política efetiva por módulo com origem (ativo > sistema > organização); ativo compartilhado mostra uma política por sistema.
+- Migração 0004 com RLS forçada, histórico append-only e checagem de escopo na mesma organização.
+- Frontend: Central de políticas (escopo, editor por módulo, aviso de "somente High", histórico de versões, escopos com política, leitura para Desenvolvedor e Auditor) e card de política efetiva no detalhe do sistema, em PT-BR e EN-US.
+
 ### M2 Sistemas e inventário (2026-12-15)
 - Sistemas com criticidade de negócio, classificação de dados, responsáveis de negócio e técnico, controle de versão e desativação com motivo (ADR-0016).
 - Inventário global de ativos (repositório, componente de monorepo, aplicação, API, workload) com identidade externa estável, renomeação sem perda de histórico e retirada com motivo.

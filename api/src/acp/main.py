@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from acp import __version__, auth_routes, inventory_routes, org_routes
+from acp import __version__, auth_routes, inventory_routes, org_routes, policy_routes
 from acp.config import Settings, get_settings
 from acp.db import make_engine
 from acp.oidc import OidcClient
@@ -40,7 +40,11 @@ class Meta(BaseModel):
 CAPABILITIES = [
     Capability(id="scm.github", state="not_available", note="GitHub App planned for v0.4"),
     Capability(id="scanners", state="not_available", note="Trusted runner planned for v0.4"),
-    Capability(id="policy.enforcement", state="not_available", note="Monitor-only config in v0.3"),
+    Capability(
+        id="policy.enforcement",
+        state="not_available",
+        note="Desired policy is stored (monitor mode); nothing is applied to any SCM",
+    ),
     Capability(id="tickets", state="not_available", note="Planned for v0.6"),
     Capability(id="ai", state="not_available", note="Disabled by default (ADR-0010)"),
 ]
@@ -73,6 +77,7 @@ def create_app(
     app.include_router(auth_routes.router)
     app.include_router(org_routes.router)
     app.include_router(inventory_routes.router)
+    app.include_router(policy_routes.router)
 
     @app.get("/health", response_model=Health)
     def health() -> Health:

@@ -68,6 +68,8 @@ export const CAN = {
   updateOrg: (r: RoleName) => r === "org_admin",
   manageInventory: (r: RoleName) => r === "org_admin" || r === "appsec",
   readInventory: (r: RoleName) => r !== "billing",
+  readPolicy: (r: RoleName) => r !== "billing",
+  managePolicy: (r: RoleName) => r === "org_admin" || r === "appsec",
 };
 
 export type Criticality = "unclassified" | "low" | "medium" | "high" | "critical";
@@ -104,3 +106,34 @@ export interface InventorySummary {
   assets_unique: number; assets_unlinked: number; assets_shared: number;
 }
 
+
+/* Policy Center (ADR-0013): desired policy only, monitor mode, never applied to an SCM in v0.3. */
+export type PolicyModule = "sast" | "sca" | "secrets" | "iac" | "container";
+export const POLICY_MODULES: PolicyModule[] = ["sast", "sca", "secrets", "iac", "container"];
+export type Severity = "CRITICAL" | "HIGH";
+export type Baseline = "differential" | "all_findings";
+export type PolicyScope = "org" | "system" | "asset";
+/** Same rule as the API: letters, digits and . _ / * -, no "..", no leading or trailing "/". */
+export const BRANCH_PATTERN = /^[A-Za-z0-9._/*-]{1,200}$/;
+export function validBranch(b: string): boolean {
+  return BRANCH_PATTERN.test(b) && !b.includes("..") && !b.startsWith("/") && !b.endsWith("/");
+}
+
+export interface PolicyRule {
+  module: PolicyModule; severities: Severity[]; branches: string[]; baseline: Baseline;
+  mode: "monitor" | "enforce";
+}
+export interface Policy {
+  scope_type: PolicyScope; scope_id: string | null; scope_name: string; version: number;
+  rules: PolicyRule[]; comment: string; updated_at: string | null; updated_by_email: string | null;
+  state: "desired_only";
+}
+export interface PolicyVersion {
+  version: number; rules: PolicyRule[]; comment: string; created_by_email: string | null; created_at: string;
+}
+export interface PolicyTemplate { id: string; rules: PolicyRule[] }
+export interface EffectiveModule { module: PolicyModule; rule: PolicyRule | null; source: PolicyScope | null }
+export interface EffectivePolicy {
+  target_type: "system" | "asset"; target_id: string; state: "desired_only";
+  contexts: { system_id: string | null; system_name: string | null; modules: EffectiveModule[] }[];
+}

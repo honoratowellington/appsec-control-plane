@@ -8,6 +8,7 @@ import {
 import { useSession } from "../session";
 import { useApi } from "../useApi";
 import { CritBadge, errorText, Forbidden } from "./common";
+import { EffectivePolicyCard } from "./Policies";
 import { LoadState } from "./States";
 
 export function SystemDetail() {
@@ -56,6 +57,7 @@ function SystemView({ s, orgId, manage, reload }: { s: Detail; orgId: string; ma
       </header>
       <div className="grid grid--2">
         {manage ? <EditSystem s={s} orgId={orgId} reload={reload} /> : <ReadSystem s={s} />}
+        <EffectivePolicyCard orgId={orgId} systemId={s.id} withLink />
         <LinkedAssets s={s} orgId={orgId} manage={manage} reload={reload} />
         <Assignees s={s} orgId={orgId} manage={manage} reload={reload} />
         <section className="card" aria-labelledby="hist-h">

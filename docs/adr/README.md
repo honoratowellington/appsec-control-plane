@@ -19,3 +19,4 @@ Formato: contexto, decisão, consequências, estado. ADR-0001 a 0010 formalizam 
 | 0013 | Policy Center na v0.3 somente como configuração | Aceita para v0.3 |
 | 0014 | v0.2 congelada como laboratório | Aceita |
 | 0015 | Sessões, CSRF e contexto do banco | Aceita (M1) |
+| 0016 | Modelo de sistemas e ativos | Aceita (M2) |

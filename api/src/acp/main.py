@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from acp import __version__, auth_routes, org_routes
+from acp import __version__, auth_routes, inventory_routes, org_routes
 from acp.config import Settings, get_settings
 from acp.db import make_engine
 from acp.oidc import OidcClient
@@ -72,6 +72,7 @@ def create_app(
     )
     app.include_router(auth_routes.router)
     app.include_router(org_routes.router)
+    app.include_router(inventory_routes.router)
 
     @app.get("/health", response_model=Health)
     def health() -> Health:

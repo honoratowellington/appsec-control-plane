@@ -2,6 +2,15 @@
 
 ## [Unreleased] v0.3 Customer Foundation
 
+### M2 Sistemas e inventário (2026-12-15)
+- Sistemas com criticidade de negócio, classificação de dados, responsáveis de negócio e técnico, controle de versão e desativação com motivo (ADR-0016).
+- Inventário global de ativos (repositório, componente de monorepo, aplicação, API, workload) com identidade externa estável, renomeação sem perda de histórico e retirada com motivo.
+- Vínculos M:N versionados entre sistemas e ativos; resumo que conta ativos compartilhados uma vez e destaca ativos sem sistema e sistemas sem classificação.
+- Histórico append-only de responsáveis por sistema.
+- Escopo do Desenvolvedor por atribuição de sistema (IAM-03), sem revelar nomes de sistemas fora do escopo.
+- Migração 0003 com RLS forçada e triggers contra vínculos entre organizações.
+- Frontend: páginas Sistemas (lista, resumo, criação, detalhe com vínculos, atribuições, histórico e desativação) e Inventário (filtros, criação, retirada).
+
 ### M1 Identidade, organização e RBAC (2026-12-15)
 - Login OIDC (Authorization Code + PKCE) com verificação completa do ID token; sessão por cookie opaco e CSRF por token; logout com revogação (ADR-0015).
 - Organizações: criação no onboarding (criador vira Administrador), cota por usuário, MFA exigida por padrão e configurável pelo Administrador.

@@ -27,6 +27,7 @@ from acp.tokens import digest, new_token
 
 log = logging.getLogger("acp.auth")
 router = APIRouter(prefix="/auth", tags=["auth"])
+PURGE_BATCH = 50
 SAFE_NEXT = re.compile(r"^/(?![/\\])[A-Za-z0-9/_\-.?=&%]*$")
 
 
@@ -57,6 +58,9 @@ def login(
         log.exception("OIDC discovery failed")
         raise problem(503, "idp_unavailable") from None
     with scoped_session(engine, login_state_hash=digest(state)) as s:
+        # Public endpoint: every call also removes a bounded batch of dead login states and
+        # sessions, so storage stays proportional to live logins (migration 0005).
+        s.execute(text("SELECT acp_purge_expired_auth(:n)"), {"n": PURGE_BATCH})
         s.execute(
             text(
                 "INSERT INTO oidc_login (state_hash, nonce, code_verifier, next_path, expires_at) "

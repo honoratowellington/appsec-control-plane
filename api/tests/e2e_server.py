@@ -7,7 +7,9 @@ Run only against a disposable PostgreSQL (it drops and recreates `acp_test`):
 
 The fake IdP signs real RS256 tokens and checks PKCE. Its /__e2e/authorize endpoint approves the
 login for the identity in the `e2e_sub` / `e2e_email` cookies, so Playwright can sign in as any
-synthetic user without a real identity provider. Binds to 127.0.0.1 only.
+synthetic user without a real identity provider. /__e2e/platform-role runs the real operator CLI
+(`acp.cli`) with the migrator credentials, the only path that grants platform_owner.
+Binds to 127.0.0.1 only.
 """
 
 import os
@@ -25,6 +27,7 @@ from fastapi.responses import RedirectResponse
 from pgsetup import prepare_database
 from sqlalchemy import create_engine
 
+from acp import cli
 from acp.config import Settings
 from acp.main import create_app
 from acp.oidc import OidcClient
@@ -94,6 +97,14 @@ def build() -> Any:
             },
         }
         return RedirectResponse(f"{redirect_uri}?{urlencode({'code': code, 'state': state})}", 303)
+
+    os.environ["ACP_MIGRATION_DATABASE_URL"] = urls["migrator"].render_as_string(False)
+
+    @app.post("/__e2e/platform-role", include_in_schema=False)
+    def platform_role(email: str, role: str) -> dict[str, int]:
+        if role not in ("platform_owner", "consultant"):
+            raise HTTPException(400, "bad role")
+        return {"exit": cli.main(["platform-role", "grant", "--email", email, "--role", role])}
 
     return app
 

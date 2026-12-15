@@ -449,3 +449,125 @@ describe("M4: dialogs, global search, help, getting started", () => {
     expect(screen.queryByRole("heading", { name: "Primeiros passos" })).toBeNull();
   });
 });
+
+describe("M5: Owner console and consultant access", () => {
+  const ORG = "00000000-0000-4000-8000-000000000001";
+  const O = `/api/v1/orgs/${ORG}`;
+  function routes(table: Record<string, unknown>) {
+    const calls: { method: string; path: string; body?: string }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({ method, path: url, body: init?.body as string | undefined });
+      const hit = table[`${method} ${url}`];
+      if (hit === undefined) return new Response("{}", { status: 404 });
+      return hit === null ? new Response(null, { status: 204 }) : new Response(JSON.stringify(hit), { status: 200 });
+    }));
+    return calls;
+  }
+  function staff(roles: ("platform_owner" | "consultant")[], orgs: Org[] = []): SessionState {
+    return { kind: "ready", me: { ...me(null), email: "ops@example.com", organizations: orgs, platform_roles: roles } };
+  }
+  const overview = {
+    api_version: "0.3.0.dev0", schema_version: "0005", database: "ok", customers: 2,
+    customers_by_contract: { trial: 1, none: 1 }, members_active: 5, systems_active: 3, assets_active: 7,
+    active_consultant_grants: 1, active_customers_7d: 1, revenue: "not_available", costs: "not_available",
+  };
+
+  it("hides the Owner console from everyone without the platform role", () => {
+    at("/owner", "org_admin");
+    expect(screen.getByRole("heading", { name: "Página não encontrada" })).toBeTruthy();
+  });
+
+  it("sends an Owner without memberships to a separate console with no tenant navigation", async () => {
+    routes({ "GET /api/v1/platform/overview": overview });
+    at("/", null, staff(["platform_owner"]));
+    expect(await screen.findByRole("heading", { level: 1, name: "Visão geral" })).toBeTruthy();
+    expect(screen.getByText("Separado dos dados técnicos dos clientes")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Sistemas" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Central de políticas" })).toBeNull();
+    await waitFor(() => expect(screen.getByText("Clientes por contrato")).toBeTruthy());
+    const fin = screen.getByRole("heading", { name: "Receita e custos" }).closest("section")!;
+    expect(within(fin).getByText("Indisponível")).toBeTruthy();
+    expect(within(fin).queryByText(/R\$|\$\s?\d/)).toBeNull();
+  });
+
+  it("saves a contract with optimistic versioning and says it does not gate access", async () => {
+    const customer = {
+      org_id: "c1", name: "Synthetic Customer", created_at: "2026-12-01T00:00:00Z", mfa_required: true,
+      members_active: 2, systems_active: 1, assets_active: 4, last_activity_at: null, active_consultant_grants: 0,
+      contract: { status: "trial", plan: "pilot", starts_on: "2026-12-01", ends_on: null, notes: "", version: 3, updated_at: null },
+    };
+    const calls = routes({
+      "GET /api/v1/platform/customers/c1": customer,
+      "PUT /api/v1/platform/customers/c1/contract": customer.contract,
+    });
+    at("/owner/customers/c1", null, staff(["platform_owner"]));
+    expect(await screen.findByRole("heading", { level: 1, name: "Synthetic Customer" })).toBeTruthy();
+    expect(screen.getByText(/não liga nem desliga acesso/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Situação"), { target: { value: "active" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    const body = JSON.parse(calls.find((c) => c.method === "PUT")!.body!);
+    expect(body).toMatchObject({ base_version: 3, status: "active", plan: "pilot", ends_on: null });
+  });
+
+  it("lets the Owner remove consultants but never other Owners from the UI", async () => {
+    routes({ "GET /api/v1/platform/staff": [
+      { user_id: "o1", email: "ops@example.com", role: "platform_owner", granted_by: "cli", granted_at: "2026-12-01T00:00:00Z" },
+      { user_id: "c9", email: "consult@example.com", role: "consultant", granted_by: "ops@example.com", granted_at: "2026-12-02T00:00:00Z" },
+    ] });
+    at("/owner/staff", null, staff(["platform_owner"]));
+    const owner = (await screen.findByText("ops@example.com", { selector: "strong" })).closest("li")!;
+    expect(within(owner).queryByRole("button")).toBeNull();
+    expect(within(owner).getByText("Somente pela linha de comando")).toBeTruthy();
+    const c = screen.getByText("consult@example.com").closest("li")!;
+    expect(within(c).getByRole("button", { name: "Remover" })).toBeTruthy();
+  });
+
+  it("lists a consultant's customers in their own workspace", async () => {
+    routes({ "GET /api/v1/consultant/customers": [
+      { org_id: ORG, name: "Synthetic Org", role: "auditor", expires_at: "2027-01-10T00:00:00Z", granted_at: "2026-12-10T00:00:00Z" },
+    ] });
+    at("/", null, staff(["consultant"]));
+    expect(await screen.findByRole("heading", { level: 1, name: "Meus clientes" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Abrir Synthetic Org" })).toBeTruthy();
+  });
+
+  it("shows a consultant banner with role and deadline inside a customer", async () => {
+    routes({ "GET /api/v1/meta": { version: "x", merge_authorization: "disabled", capabilities: [] } });
+    const org: Org = {
+      id: ORG, name: "Synthetic Org", locale: "pt-BR", mfa_required: true, role: "auditor",
+      access: "consultant", access_expires_at: "2027-01-10T00:00:00Z",
+    };
+    at("/", null, staff(["consultant"], [org]));
+    const note = screen.getByRole("note");
+    expect(note.textContent).toMatch(/Synthetic Org como consultor \(Auditor\)/);
+    expect(screen.getByRole("link", { name: "Meus clientes" })).toBeTruthy();
+  });
+
+  it("lets an admin grant time-boxed consultant access with a reason", async () => {
+    const calls = routes({
+      [`GET ${O}/members`]: [], [`GET ${O}/invitations`]: [], [`GET ${O}/consultant-grants`]: [],
+      [`POST ${O}/consultant-grants`]: {},
+    });
+    at("/admin", "org_admin");
+    const form = await screen.findByRole("form", { name: "Conceder acesso a consultor" });
+    const days = within(form).getByLabelText("Prazo em dias (1 a 90)") as HTMLInputElement;
+    expect(days.max).toBe("90");
+    fireEvent.change(within(form).getByLabelText("E-mail do consultor"), { target: { value: "consult@example.com" } });
+    fireEvent.change(within(form).getByLabelText("Motivo (mínimo 10 caracteres)"), { target: { value: "Revisão trimestral de políticas" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.method === "POST")!.body!)).toEqual({
+      email: "consult@example.com", role: "auditor", days: 30, reason: "Revisão trimestral de políticas",
+    });
+    expect(await screen.findByText("Acesso concedido a consult@example.com por 30 dias.")).toBeTruthy();
+  });
+
+  it("never offers the grant form to a consultant or to an auditor", async () => {
+    routes({ [`GET ${O}/members`]: [], [`GET ${O}/consultant-grants`]: [] });
+    at("/admin", "auditor");
+    expect(await screen.findByRole("heading", { name: "Consultores externos" })).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Conceder acesso a consultor" })).toBeNull();
+  });
+});

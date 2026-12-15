@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { GlobalSearch } from "../components/GlobalSearch";
 import { LOCALES, type Locale } from "../i18n";
 import { MODULES, type ModuleDef } from "../modules";
@@ -17,13 +17,20 @@ export function AppShell() {
   const location = useLocation();
   const { state, org, selectOrg, logout } = useSession();
   const me = state.kind === "ready" ? state.me : null;
-  const needsOnboarding = !org && location.pathname !== "/invite";
+  const roles = me?.platform_roles ?? [];
+  const needsOnboarding = !org && location.pathname !== "/invite" && location.pathname !== "/consultant";
 
   const visible = useMemo(() => {
     const q = query.trim().toLocaleLowerCase(i18n.language);
     if (!q) return MODULES;
     return MODULES.filter((m) => t(`modules.${m.id}`).toLocaleLowerCase(i18n.language).includes(q));
   }, [query, t, i18n.language]);
+
+  // Staff without a customer membership start in their own workspace, not in onboarding.
+  if (!org && location.pathname === "/") {
+    if (roles.includes("platform_owner")) return <Navigate to="/owner" replace />;
+    if (roles.includes("consultant")) return <Navigate to="/consultant" replace />;
+  }
 
   return (
     <div className={`shell${navOpen ? " shell--nav-open" : ""}`}>
@@ -65,6 +72,7 @@ export function AppShell() {
           <div className="topbar__user">
             <span className="topbar__email" title={me.email}>{me.email}</span>
             {org && <span className="badge badge--muted">{t(`roles.${org.role}`)}</span>}
+            {roles.includes("platform_owner") && <Link to="/owner" className="topbar__link">{t("owner.open")}</Link>}
             <button type="button" onClick={() => void logout()}>{t("user.logout")}</button>
           </div>
         )}
@@ -89,6 +97,14 @@ export function AppShell() {
             ))}
           </select>
         </label>
+        {roles.length > 0 && (
+          <ul className="sidenav__extra">
+            {roles.includes("consultant") && (
+              <li><NavLink to="/consultant" onClick={() => setNavOpen(false)}>{t("consultant.title")}</NavLink></li>
+            )}
+            {roles.includes("platform_owner") && <li className="sidenav__owner"><Link to="/owner">{t("owner.open")}</Link></li>}
+          </ul>
+        )}
         {visible.length === 0 && <p className="sidenav__empty" role="status">{t("search.empty")}</p>}
         {GROUPS.map((g) => {
           const items = visible.filter((m) => m.group === g);
@@ -111,6 +127,14 @@ export function AppShell() {
       </nav>
 
       <main id="main" className="content" tabIndex={-1} key={location.pathname}>
+        {org?.access === "consultant" && !needsOnboarding && (
+          <p className="callout callout--warn consultant-banner" role="note">
+            {t("consultant.banner", {
+              org: org.name, role: t(`roles.${org.role}`),
+              date: org.access_expires_at ? new Date(org.access_expires_at).toLocaleString(i18n.language) : "—",
+            })}
+          </p>
+        )}
         {needsOnboarding ? <Onboarding /> : <Outlet />}
       </main>
     </div>

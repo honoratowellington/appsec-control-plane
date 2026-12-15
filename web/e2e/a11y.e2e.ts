@@ -27,6 +27,16 @@ test("pages pass axe and fit the viewport", async ({ browser }, info) => {
     await page.goto(path);
     await audit(page, path);
   }
+  // Owner console and consultant workspace (roles granted through the real operator CLI)
+  const me = await call(page, "GET", "/v1/me");
+  for (const role of ["platform_owner", "consultant"]) {
+    await call(page, "POST", `/__e2e/platform-role?${new URLSearchParams({ email: me.email, role })}`);
+  }
+  for (const path of ["/owner", "/owner/customers", `/owner/customers/${orgId}`, "/owner/portfolio", "/owner/staff",
+    "/owner/audit", "/consultant", "/help/consultants"]) {
+    await page.goto(path);
+    await audit(page, path);
+  }
   // Dialogs and search are audited while open
   await page.goto("/");
   await page.getByRole("button", { name: /Buscar/ }).first().click();

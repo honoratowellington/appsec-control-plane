@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
-import { api, ApiError, CAN, ROLES, type Invitation, type Member, type Org, type RoleName } from "../api";
+import { api, ApiError, CAN, ROLES, type ConsultantGrant, type Invitation, type Member, type Org, type RoleName } from "../api";
 import { useDialog } from "../components/Dialog";
 import { useSession } from "../session";
 import { useApi } from "../useApi";
@@ -34,6 +34,7 @@ export function Admin() {
         {CAN.updateOrg(org.role) && <OrgSettings org={org} />}
         <Members org={org} />
         {CAN.manageMembers(org.role) && <Invitations org={org} />}
+        <ConsultantGrants org={org} />
       </div>
     </>
   );
@@ -239,6 +240,113 @@ function Invitations({ org }: { org: Org }) {
           </table>
         </div>
       )}
+    </section>
+  );
+}
+
+const GRANT_TONE: Record<ConsultantGrant["status"], string> = {
+  active: "badge--info", expired: "badge--muted", revoked: "badge--outline",
+};
+
+/** Time-boxed access for an external consultant (IAM-05). Only members grant; consultants never do. */
+function ConsultantGrants({ org }: { org: Org }) {
+  const { t, i18n } = useTranslation();
+  const dialog = useDialog();
+  const [load, retry] = useApi<ConsultantGrant[]>(`/v1/orgs/${org.id}/consultant-grants`);
+  const [form, setForm] = useState({ email: "", role: "auditor" as ConsultantGrant["role"], days: 30, reason: "" });
+  const [msg, setMsg] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const canGrant = CAN.manageMembers(org.role) && org.access !== "consultant";
+
+  async function grant(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await api("POST", `/v1/orgs/${org.id}/consultant-grants`, form);
+      setDone(t("grants.created", { email: form.email, days: form.days }));
+      setForm({ ...form, email: "", reason: "" });
+      setMsg(null);
+      retry();
+    } catch (err) {
+      setDone(null);
+      setMsg(errorText(err));
+    }
+  }
+  async function revoke(g: ConsultantGrant) {
+    if (!(await dialog.confirm({
+      title: t("grants.revokeTitle"), body: t("grants.revokeBody", { email: g.email }),
+      confirmLabel: t("admin.revoke"), tone: "danger",
+    }))) return;
+    try {
+      await api("DELETE", `/v1/orgs/${org.id}/consultant-grants/${g.id}`);
+      setMsg(null);
+    } catch (err) {
+      setMsg(errorText(err));
+    }
+    retry();
+  }
+
+  return (
+    <section className="card" aria-labelledby="grants-h">
+      <h2 id="grants-h">{t("grants.title")}</h2>
+      <p className="muted">{t("grants.intro")}</p>
+      {canGrant && (
+        <form className="form-grid" onSubmit={grant} aria-label={t("grants.form")}>
+          <label className="field"><span>{t("grants.email")}</span>
+            <input type="email" required maxLength={320} value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+          <label className="field"><span>{t("admin.role")}</span>
+            <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as ConsultantGrant["role"] })}>
+              <option value="auditor">{t("roles.auditor")}</option>
+              <option value="appsec">{t("roles.appsec")}</option>
+            </select></label>
+          <label className="field"><span>{t("grants.days")}</span>
+            <input type="number" required min={1} max={90} value={form.days}
+              onChange={(e) => setForm({ ...form, days: Number(e.target.value) })} /></label>
+          <label className="field field--full"><span>{t("grants.reason")}</span>
+            <textarea required rows={2} minLength={10} maxLength={1000} value={form.reason}
+              onChange={(e) => setForm({ ...form, reason: e.target.value })} /></label>
+          <div className="field--full">
+            <button type="submit" className="button button--primary">{t("grants.grant")}</button>
+          </div>
+        </form>
+      )}
+      {msg && <p role="alert" className="state state--error">{msg}</p>}
+      {done && <p role="status" className="muted">{done}</p>}
+      <LoadState load={load} retry={retry} />
+      {load.kind === "ready" && (load.data.length === 0 ? <p className="muted">{t("grants.empty")}</p> : (
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={t("grants.title")}>
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">{t("admin.email")}</th>
+                <th scope="col">{t("admin.role")}</th>
+                <th scope="col">{t("admin.status")}</th>
+                <th scope="col">{t("admin.expires")}</th>
+                <th scope="col">{t("grants.reasonCol")}</th>
+                {canGrant && <th scope="col"><span className="visually-hidden">{t("admin.actions")}</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {load.data.map((g) => (
+                <tr key={g.id}>
+                  <th scope="row">{g.email}</th>
+                  <td>{t(`roles.${g.role}`)}</td>
+                  <td><span className={`badge ${GRANT_TONE[g.status]}`}>{t(`grants.status.${g.status}`)}</span></td>
+                  <td>{new Date(g.expires_at).toLocaleString(i18n.language)}</td>
+                  <td className="break">{g.reason}</td>
+                  {canGrant && (
+                    <td className="actions">
+                      {g.status === "active" && (
+                        <button type="button" className="button--danger" onClick={() => void revoke(g)}>{t("admin.revoke")}</button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
     </section>
   );
 }

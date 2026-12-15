@@ -42,10 +42,15 @@ export function loginUrl(next = window.location.pathname): string {
 export type RoleName = "org_admin" | "appsec" | "developer" | "auditor" | "billing";
 export const ROLES: RoleName[] = ["org_admin", "appsec", "developer", "auditor", "billing"];
 
-export interface Org { id: string; name: string; locale: string; mfa_required: boolean; role: RoleName }
+export interface Org {
+  id: string; name: string; locale: string; mfa_required: boolean; role: RoleName;
+  /** "consultant": reached through a customer's time-boxed grant (IAM-05). */
+  access?: "member" | "consultant"; access_expires_at?: string | null;
+}
+export type PlatformRole = "platform_owner" | "consultant";
 export interface Me {
   id: string; email: string; email_verified: boolean; display_name: string; mfa: boolean;
-  organizations: Org[];
+  organizations: Org[]; platform_roles?: PlatformRole[];
 }
 export interface Member {
   user_id: string; email: string; display_name: string; role: RoleName;
@@ -140,3 +145,34 @@ export interface EffectivePolicy {
 
 export interface SearchHit { type: "system" | "asset"; id: string; name: string; detail: string; kind: AssetKind | null; status: string }
 export interface SearchResult { query: string; systems: SearchHit[]; assets: SearchHit[] }
+
+/* Consultant grants (IAM-05) and Owner console (IAM-04, OWN-01/02/05). */
+export interface ConsultantGrant {
+  id: string; user_id: string; email: string; role: "appsec" | "auditor"; reason: string;
+  granted_by_email: string | null; created_at: string; expires_at: string; revoked_at: string | null;
+  status: "active" | "expired" | "revoked";
+}
+export interface ConsultantCustomer { org_id: string; name: string; role: "appsec" | "auditor"; expires_at: string; granted_at: string }
+export type ContractStatus = "trial" | "active" | "suspended" | "ended";
+export const CONTRACT_STATUSES: ContractStatus[] = ["trial", "active", "suspended", "ended"];
+export interface Contract {
+  status: ContractStatus; plan: string; starts_on: string | null; ends_on: string | null; notes: string;
+  version: number; updated_at: string | null;
+}
+export interface PlatformCustomer {
+  org_id: string; name: string; created_at: string; mfa_required: boolean; members_active: number;
+  systems_active: number; assets_active: number; last_activity_at: string | null;
+  active_consultant_grants: number; contract: Contract | null;
+}
+export interface PlatformOverview {
+  api_version: string; schema_version: string; database: "ok"; customers: number;
+  customers_by_contract: Record<string, number>; members_active: number; systems_active: number;
+  assets_active: number; active_consultant_grants: number; active_customers_7d: number;
+  revenue: "not_available"; costs: "not_available";
+}
+export interface PlatformStaff { user_id: string; email: string; role: PlatformRole; granted_by: string; granted_at: string }
+export interface PortfolioEntry {
+  grant_id: string; org_id: string; customer: string; consultant_email: string; role: "appsec" | "auditor";
+  created_at: string; expires_at: string;
+}
+export interface PlatformAuditEvent { id: number; actor: string; action: string; target: string | null; detail: Record<string, unknown>; occurred_at: string }

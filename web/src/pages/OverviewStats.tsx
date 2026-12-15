@@ -1,0 +1,37 @@
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+import { CAN, type InventorySummary } from "../api";
+import { useSession } from "../session";
+import { useApi } from "../useApi";
+
+/** Key inventory numbers on the overview, each one a shortcut to where it is acted on. */
+export function OverviewStats() {
+  const { t } = useTranslation();
+  const { org } = useSession();
+  const allowed = !!org && CAN.readInventory(org.role);
+  const [summary] = useApi<InventorySummary>(allowed ? `/v1/orgs/${org!.id}/inventory/summary` : null);
+  if (!allowed || summary.kind !== "ready") return null;
+  const d = summary.data;
+  const tiles: { label: string; value: number; to: string; tone?: "attention" }[] = [
+    { label: t("overview.kpi.systems"), value: d.systems_active, to: "/systems" },
+    {
+      label: t("overview.kpi.unclassified"), value: d.systems_unclassified, to: "/systems",
+      tone: d.systems_unclassified > 0 ? "attention" : undefined,
+    },
+    { label: t("overview.kpi.assets"), value: d.assets_unique, to: "/inventory" },
+    {
+      label: t("overview.kpi.unlinked"), value: d.assets_unlinked, to: "/inventory",
+      tone: d.assets_unlinked > 0 ? "attention" : undefined,
+    },
+  ];
+  return (
+    <section className="stats stats--links" aria-label={t("overview.kpi.label")}>
+      {tiles.map((k) => (
+        <Link key={k.label} to={k.to} className={`stat stat--link${k.tone ? " stat--attention" : ""}`}>
+          <span className="stat__value">{k.value}</span>
+          <span className="stat__label">{k.label}</span>
+        </Link>
+      ))}
+    </section>
+  );
+}

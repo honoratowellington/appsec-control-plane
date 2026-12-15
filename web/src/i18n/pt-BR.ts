@@ -24,6 +24,21 @@ export const ptBR = {
     merge: "Autorização de merge",
     mergeDisabled: "Desabilitada: nenhuma evidência confiável disponível",
     version: "Versão da API",
+    capName: {
+      scm_github: "Integração com GitHub", scanners: "Scanners de segurança",
+      policy_enforcement: "Aplicação de políticas", tickets: "Tickets e notificações", ai: "Assistente de IA",
+    },
+    capNote: {
+      scm_github: "GitHub App previsto para a v0.4.",
+      scanners: "Execução confiável de scanners prevista para a v0.4.",
+      policy_enforcement: "A política desejada fica guardada em modo monitor; nada é aplicado em nenhum SCM.",
+      tickets: "Previsto para a v0.6.",
+      ai: "Desligado por padrão (ADR-0010).",
+    },
+    kpi: {
+      label: "Resumo do inventário", systems: "Sistemas ativos", unclassified: "Sistemas sem classificação",
+      assets: "Ativos únicos", unlinked: "Ativos sem sistema",
+    },
     cap: {
       not_available: "Indisponível", not_connected: "Não conectada", pending: "Pendente",
       healthy: "Saudável", error: "Com erro", revoked: "Revogada",

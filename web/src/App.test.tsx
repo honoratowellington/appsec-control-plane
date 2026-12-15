@@ -94,6 +94,10 @@ describe("overview states (UX-05)", () => {
     expect(screen.getByRole("status").textContent).toBe("Carregando…");
     await waitFor(() => expect(screen.getByText("Desabilitada: nenhuma evidência confiável disponível")).toBeTruthy());
     expect(screen.getByText("Indisponível")).toBeTruthy();
+    // Friendly, translated capability name and note; the technical id stays visible.
+    expect(screen.getByText("Integração com GitHub")).toBeTruthy();
+    expect(screen.getByText("GitHub App previsto para a v0.4.")).toBeTruthy();
+    expect(screen.getByText("scm.github")).toBeTruthy();
   });
 
   it("renders an error state with retry", async () => {
@@ -443,10 +447,17 @@ describe("M4: dialogs, global search, help, getting started", () => {
     const policy = within(card).getByRole("link", { name: "Definir a política da organização" }).closest("li")!;
     expect(within(policy).getByText("Pendente")).toBeTruthy();
     expect(within(card).getByText("v0.4")).toBeTruthy();
+    const kpis = screen.getByRole("region", { name: "Resumo do inventário" });
+    expect(within(kpis).getByRole("link", { name: /Sistemas sem classificação/ }).getAttribute("href")).toBe("/systems");
+    expect(within(kpis).getByRole("link", { name: /3\s*Ativos únicos/ }).getAttribute("href")).toBe("/inventory");
     cleanup();
     routes({ "GET /api/v1/meta": { version: "x", merge_authorization: "disabled", capabilities: [] } });
     at("/", "developer");
     expect(screen.queryByRole("heading", { name: "Primeiros passos" })).toBeNull();
+    cleanup();
+    routes({ "GET /api/v1/meta": { version: "x", merge_authorization: "disabled", capabilities: [] } });
+    at("/", "billing");
+    expect(screen.queryByRole("region", { name: "Resumo do inventário" })).toBeNull();
   });
 });
 

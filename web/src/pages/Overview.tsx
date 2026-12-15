@@ -4,6 +4,9 @@ import { useTranslation } from "react-i18next";
 interface Capability { id: string; state: string; note: string }
 interface Meta { version: string; merge_authorization: string; capabilities: Capability[] }
 
+/** i18n keys cannot contain dots: "scm.github" -> "scm_github". */
+const capKey = (id: string) => id.replace(/\./g, "_");
+
 type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready"; meta: Meta };
 
 export function Overview({ fetcher = fetch, extra }: { fetcher?: typeof fetch; extra?: ReactNode }) {
@@ -51,9 +54,12 @@ export function Overview({ fetcher = fetch, extra }: { fetcher?: typeof fetch; e
               <tbody>
                 {load.meta.capabilities.map((c) => (
                   <tr key={c.id}>
-                    <th scope="row"><code>{c.id}</code></th>
+                    <th scope="row">
+                      <span className="cap__name">{t(`overview.capName.${capKey(c.id)}`, c.id)}</span>
+                      <code className="cap__id">{c.id}</code>
+                    </th>
                     <td><span className="badge badge--muted">{t(`overview.cap.${c.state}`, c.state)}</span></td>
-                    <td className="muted">{c.note}</td>
+                    <td className="muted">{t(`overview.capNote.${capKey(c.id)}`, c.note)}</td>
                   </tr>
                 ))}
               </tbody>

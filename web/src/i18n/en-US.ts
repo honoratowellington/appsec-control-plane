@@ -26,6 +26,21 @@ export const enUS: Messages = {
     merge: "Merge authorization",
     mergeDisabled: "Disabled: no trusted evidence available",
     version: "API version",
+    capName: {
+      scm_github: "GitHub integration", scanners: "Security scanners",
+      policy_enforcement: "Policy enforcement", tickets: "Tickets and notifications", ai: "AI assistant",
+    },
+    capNote: {
+      scm_github: "GitHub App planned for v0.4.",
+      scanners: "Trusted scanner runner planned for v0.4.",
+      policy_enforcement: "Desired policy is stored in monitor mode; nothing is applied to any SCM.",
+      tickets: "Planned for v0.6.",
+      ai: "Disabled by default (ADR-0010).",
+    },
+    kpi: {
+      label: "Inventory summary", systems: "Active systems", unclassified: "Unclassified systems",
+      assets: "Unique assets", unlinked: "Assets without a system",
+    },
     cap: {
       not_available: "Not available", not_connected: "Not connected", pending: "Pending",
       healthy: "Healthy", error: "Error", revoked: "Revoked",

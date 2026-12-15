@@ -1,0 +1,54 @@
+# Local development stack. All ports bound to loopback only. Not for production.
+# Image tags pinned; replace with verified digests before any distribution.
+name: acp
+services:
+  db:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_DB: acp
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${ACP_PG_SUPERUSER_PASSWORD:?set in .env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d acp"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    build: ./api
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      ACP_MIGRATION_DATABASE_URL: postgresql+psycopg://acp_migrator:acp_migrator_dev@db:5432/acp
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: ./api
+    environment:
+      ACP_DATABASE_URL: postgresql+psycopg://acp_app:acp_app_dev@db:5432/acp
+      ACP_ALLOWED_HOSTS: '["127.0.0.1","localhost","api"]'
+      ACP_OIDC_ISSUER: http://127.0.0.1:8081/realms/acp-dev
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+
+  idp:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm", "--http-port=8081"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${ACP_KEYCLOAK_ADMIN_PASSWORD:?set in .env}
+    ports: ["127.0.0.1:8081:8081"]
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+
+volumes:
+  pgdata:

@@ -1,0 +1,75 @@
+"""FastAPI application factory."""
+
+from typing import Literal
+
+from fastapi import FastAPI
+from pydantic import BaseModel
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from acp import __version__
+from acp.config import Settings, get_settings
+from acp.security_headers import SecurityHeadersMiddleware
+
+IntegrationState = Literal[
+    "not_available", "not_connected", "pending", "healthy", "error", "revoked"
+]
+
+
+class Health(BaseModel):
+    status: Literal["ok"]
+    version: str
+
+
+class Capability(BaseModel):
+    id: str
+    state: IntegrationState
+    note: str
+
+
+class Meta(BaseModel):
+    version: str
+    environment: str
+    merge_authorization: Literal["disabled"]
+    capabilities: list[Capability]
+
+
+# Honest capability report (ADR-0004, ADR-0008): nothing external is wired in v0.3.
+CAPABILITIES = [
+    Capability(id="scm.github", state="not_available", note="GitHub App planned for v0.4"),
+    Capability(id="scanners", state="not_available", note="Trusted runner planned for v0.4"),
+    Capability(id="policy.enforcement", state="not_available", note="Monitor-only config in v0.3"),
+    Capability(id="tickets", state="not_available", note="Planned for v0.6"),
+    Capability(id="ai", state="not_available", note="Disabled by default (ADR-0010)"),
+]
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    docs = settings.environment == "development"
+    app = FastAPI(
+        title="AppSec Control Plane API",
+        version=__version__,
+        docs_url="/docs" if docs else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if docs else None,
+    )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    @app.get("/health", response_model=Health)
+    def health() -> Health:
+        return Health(status="ok", version=__version__)
+
+    @app.get("/v1/meta", response_model=Meta)
+    def meta() -> Meta:
+        return Meta(
+            version=__version__,
+            environment=settings.environment,
+            merge_authorization="disabled",
+            capabilities=CAPABILITIES,
+        )
+
+    return app
+
+
+app = create_app()

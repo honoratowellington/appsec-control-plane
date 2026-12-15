@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Me, Org, RoleName } from "./api";
@@ -50,8 +50,8 @@ const okMeta = (async () =>
 
 describe("routing", () => {
   it("opens a module directly by URL (UX-03)", () => {
-    at("/policies");
-    expect(screen.getByRole("heading", { level: 1, name: "Central de políticas" })).toBeTruthy();
+    at("/help");
+    expect(screen.getByRole("heading", { level: 1, name: "Central de ajuda" })).toBeTruthy();
     expect(screen.getByText("Em construção na versão 0.3")).toBeTruthy();
   });
 
@@ -205,5 +205,123 @@ describe("systems and inventory (AST, IAM-03)", () => {
     expect(screen.getByText("Não monitorado")).toBeTruthy();
     expect(screen.getByText("Sem sistema")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Retirar" })).toBeNull();
+  });
+});
+
+describe("policy center (POL, ADR-0013)", () => {
+  const O = "/api/v1/orgs/00000000-0000-4000-8000-000000000001";
+  const rule = (module: string, severities: string[], source?: string) => ({
+    module, rule: { module, severities, branches: ["main"], baseline: "differential", mode: "monitor" }, source,
+  });
+  const orgPolicy = {
+    scope_type: "org", scope_id: null, scope_name: "Synthetic Org", version: 2,
+    rules: [{ module: "sast", severities: ["CRITICAL", "HIGH"], branches: ["main", "develop"], baseline: "differential", mode: "monitor" }],
+    comment: "", updated_at: "2026-12-01T10:00:00Z", updated_by_email: "admin@example.com", state: "desired_only",
+  };
+  const template = [{ id: "recommended", rules: ["sast", "sca", "secrets", "iac"].map((m) => rule(m, ["CRITICAL", "HIGH"]).rule) }];
+
+  /** Exact path + method routing; records request bodies. */
+  function routes(table: Record<string, unknown>) {
+    const calls: { method: string; path: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({ method, path: url, body: init?.body ? JSON.parse(init.body as string) : undefined });
+      const hit = table[`${method} ${url}`];
+      if (hit instanceof Response) return hit;
+      return hit === undefined ? new Response("{}", { status: 404 }) : new Response(JSON.stringify(hit), { status: 200 });
+    }));
+    return calls;
+  }
+  const base = {
+    [`GET ${O}/policies/org/org`]: orgPolicy,
+    [`GET ${O}/policies/org/org/versions`]: [{ version: 2, rules: orgPolicy.rules, comment: "primeira", created_by_email: "admin@example.com", created_at: "2026-12-01T10:00:00Z" }],
+    [`GET ${O}/policies`]: [orgPolicy],
+    [`GET ${O}/systems?status=active`]: [],
+    [`GET ${O}/policy-templates`]: template,
+  };
+
+  it("states that the policy is desired only and never applied", async () => {
+    routes(base);
+    at("/policies", "appsec");
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Política de Synthetic Org" })).toBeTruthy());
+    expect(screen.getByText("Política desejada, ainda não aplicada.")).toBeTruthy();
+    expect(screen.getAllByText("Monitor").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("radio", { name: /enforce|bloque/i })).toBeNull();
+  });
+
+  it("requires explicit confirmation for High only and sends it", async () => {
+    const calls = routes({ ...base, [`PUT ${O}/policies/org/org`]: { ...orgPolicy, version: 3 } });
+    at("/policies", "org_admin");
+    const sast = await screen.findByRole("group", { name: "SAST (código)" });
+    expect((within(sast).getByRole("radio", { name: "Critical e High" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(sast).getByRole("radio", { name: "Somente High" }));
+    expect(screen.getByText(/não inclui Critical/)).toBeTruthy();
+    const save = screen.getByRole("button", { name: "Salvar nova versão" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("Entendo que Critical fica de fora e quero salvar assim."));
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    const put = calls.find((c) => c.method === "PUT")!;
+    expect(put.body).toEqual({
+      base_version: 2, comment: "", confirm_high_only: true,
+      rules: [{ module: "sast", severities: ["HIGH"], branches: ["main", "develop"], baseline: "differential", mode: "monitor" }],
+    });
+  });
+
+  it("validates branch patterns before saving", async () => {
+    routes(base);
+    at("/policies", "org_admin");
+    const sast = await screen.findByRole("group", { name: "SAST (código)" });
+    fireEvent.change(within(sast).getByLabelText("Branches"), { target: { value: "../etc, main" } });
+    expect(within(sast).getByText(/sem barra no início/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Salvar nova versão" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("loads the recommended template without saving it", async () => {
+    const calls = routes(base);
+    at("/policies", "appsec");
+    fireEvent.click(await screen.findByRole("button", { name: "Aplicar template recomendado" }));
+    const iac = screen.getByRole("group", { name: "IaC" });
+    expect((within(iac).getByRole("checkbox", { name: "IaC" }) as HTMLInputElement).checked).toBe(true);
+    expect(calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  it("shows a read-only policy to developers", async () => {
+    routes(base);
+    at("/policies", "developer");
+    await waitFor(() => expect(screen.getByText(/Somente leitura/)).toBeTruthy());
+    expect(screen.getByRole("row", { name: /SAST \(código\) Critical e High/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Salvar nova versão" })).toBeNull();
+  });
+
+  it("denies the policy center to billing", () => {
+    at("/policies", "billing");
+    expect(screen.getByRole("alert").textContent).toBe("Seu papel não permite esta ação.");
+  });
+
+  it("shows effective policy with its source on the system page", async () => {
+    routes({
+      [`GET ${O}/systems/s1`]: {
+        id: "s1", name: "billing-api", description: "", criticality: "high", data_classification: "internal",
+        business_owner_id: null, technical_owner_id: null, business_owner_email: null, technical_owner_email: null,
+        status: "active", decommissioned_at: null, decommission_reason: null, version: 1, asset_count: 0,
+        assets: [], assignees: [],
+      },
+      [`GET ${O}/systems/s1/owners/history`]: [],
+      [`GET ${O}/policies/effective?system_id=s1`]: {
+        target_type: "system", target_id: "s1", state: "desired_only",
+        contexts: [{ system_id: "s1", system_name: "billing-api", modules: [
+          rule("sast", ["CRITICAL", "HIGH"], "org"), rule("sca", ["CRITICAL"], "system"),
+          { module: "secrets", rule: null, source: null }, { module: "iac", rule: null, source: null },
+          { module: "container", rule: null, source: null },
+        ] }],
+      },
+    });
+    at("/systems/s1", "auditor");
+    const card = (await screen.findByRole("heading", { name: "Política efetiva (desejada)" })).closest("section")!;
+    await waitFor(() => expect(within(card).getByRole("row", { name: /SCA \(dependências\) Somente Critical main .* Sistema/ })).toBeTruthy());
+    expect(within(card).getAllByText("Sem política desejada")).toHaveLength(3);
+    expect(within(card).getByRole("link", { name: "Abrir na Central de políticas" }).getAttribute("href")).toBe("/policies?system=s1");
   });
 });

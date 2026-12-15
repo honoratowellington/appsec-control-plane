@@ -16,14 +16,16 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | # | Item | Área | Impacto | Esforço | Risco | Estado |
 |---|---|---|---|---|---|---|
 | 1 | HSTS quando servido por HTTPS | segurança (headers) | médio | baixo | baixo | PR aberto |
-| 2 | `/auth/login` sem autenticação grava uma linha em `oidc_login` por chamada e nada apaga as expiradas: crescimento ilimitado da tabela (DoS de armazenamento). Precisa de limpeza (migração + GRANT DELETE + política RLS) e/ou rate limit | segurança (OIDC) | alto | médio | médio (toca RLS/migração) | proposta: aguarda decisão |
+| 2 | `/auth/login` sem autenticação grava uma linha em `oidc_login` por chamada e nada apaga as expiradas: crescimento ilimitado da tabela (DoS de armazenamento). Precisa de limpeza (migração + GRANT DELETE + política RLS) e/ou rate limit | segurança (OIDC) | alto | médio | médio (toca RLS/migração) | aprovado, próximo PR |
 | 3 | Sessões expiradas/revogadas em `user_session` também nunca são removidas | higiene de dados | médio | médio | médio | proposta, junto com o 2 |
 | 4 | Cookies com prefixo `__Host-` em HTTPS (`__Host-acp_session`, `__Host-acp_csrf`) impedem sobrescrita por subdomínio | segurança (sessão) | médio | baixo | médio (muda nomes de cookie lidos pela web; ADR-0015) | proposta |
 | 5 | Logout e login não geram evento de auditoria por organização | auditoria | baixo | baixo | baixo | a avaliar |
 | 6 | Medir cobertura (pytest-cov / vitest coverage) na CI para impedir regressão | testes | médio | baixo | baixo (dependência dev nova, leve) | a fazer |
 | 7 | Testes unitários do `OidcClient` sem rede (issuer divergente, `azp`, nonce, alg `none`/HS256, kid desconhecido) | testes (OIDC) | médio | baixo | baixo | a fazer |
+| 9 | Transação de `org_context` só fazia commit DEPOIS da resposta (escopo padrão "request" do FastAPI para dependências com `yield`): cliente recebia 2xx mesmo se o commit falhasse, e a requisição seguinte podia não ver a linha (404 intermitente no E2E) | bug/consistência | alto | baixo | baixo | PR aberto |
 | 8 | Rate limiting de login (pendente no ADR-0015) | segurança | médio | médio | médio (decisão de infra) | proposta |
 
 ## Feito
 
 - 2026-12-15 — #1 HSTS (`max-age=31536000; includeSubDomains`) só quando `public_url` é HTTPS, com teste.
+- 2026-12-15 — #9 commit antes da resposta (`Depends(org_context, scope="function")`), com teste que simula falha no commit.

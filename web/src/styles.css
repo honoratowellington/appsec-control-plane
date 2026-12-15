@@ -142,3 +142,32 @@ button { cursor: pointer; }
   .sidenav__lang { display: grid; gap: 6px; margin-top: 16px; font-size: 14px; }
 }
 .callout button { justify-self: start; }
+
+/* M2 additions */
+.page-header--actions { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.stats { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: var(--gap); }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; display: grid; gap: 2px; }
+.stat__value { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat__label { color: var(--text-muted); font-size: 14px; }
+.stat__hint { color: var(--text-muted); font-size: 12px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+.field--inline { margin: 0; min-width: 180px; }
+.checkbox { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; }
+.form-grid { display: grid; gap: 0 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); margin-bottom: var(--gap); }
+.form-grid h2, .field--full { grid-column: 1 / -1; }
+textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: inherit; resize: vertical; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.empty-inline { padding: 16px 0; }
+.badge--danger { background: var(--error-bg); color: var(--error-ink); }
+.badge--outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+.grid--2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
+.breadcrumb { margin-bottom: 8px; font-size: 14px; }
+.list { list-style: none; padding: 0; margin: 0 0 12px; }
+.list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.timeline { padding-left: 18px; margin: 0; display: grid; gap: 6px; font-size: 14px; }
+.dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
+.dl dt { color: var(--text-muted); }
+.dl dd { margin: 0; }
+.card--danger { border-color: var(--error-ink); }
+.callout--warn { background: var(--warn-bg); color: var(--warn-ink); }
+.card a, .table a { color: var(--accent); }

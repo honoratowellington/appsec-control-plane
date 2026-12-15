@@ -167,3 +167,43 @@ describe("api client", () => {
     expect(init.credentials).toBe("same-origin");
   });
 });
+
+describe("systems and inventory (AST, IAM-03)", () => {
+  const O = "/api/v1/orgs/00000000-0000-4000-8000-000000000001";
+  const summary = { systems_active: 0, systems_decommissioned: 0, systems_unclassified: 0, assets_unique: 0, assets_unlinked: 0, assets_shared: 0 };
+
+  it("explains an empty scope to developers and hides management", async () => {
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
+    at("/systems", "developer");
+    await waitFor(() => expect(screen.getByText(/Nenhum sistema atribuído a você/)).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Novo sistema" })).toBeNull();
+  });
+
+  it("lets AppSec create systems and shows unique asset counts", async () => {
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: { ...summary, assets_unique: 3, assets_shared: 1 } });
+    at("/systems", "appsec");
+    await waitFor(() => expect(screen.getByText("Ativos únicos")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Novo sistema" }));
+    expect(screen.getByLabelText("Criticidade de negócio")).toBeTruthy();
+  });
+
+  it("denies inventory to billing", () => {
+    at("/inventory", "billing");
+    expect(screen.getByRole("alert").textContent).toBe("Seu papel não permite esta ação.");
+  });
+
+  it("marks every asset as not monitored and flags unlinked ones", async () => {
+    mockFetch({
+      [`${O}/assets`]: [{
+        id: "a1", kind: "repository", provider: "manual", external_id: "github:acme/api", name: "api",
+        parent_id: null, path: null, coverage: "not_monitored", status: "active", retired_at: null,
+        retire_reason: null, version: 1, systems: [],
+      }],
+    });
+    at("/inventory", "auditor");
+    await waitFor(() => expect(screen.getByText("github:acme/api")).toBeTruthy());
+    expect(screen.getByText("Não monitorado")).toBeTruthy();
+    expect(screen.getByText("Sem sistema")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retirar" })).toBeNull();
+  });
+});

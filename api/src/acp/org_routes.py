@@ -229,7 +229,7 @@ def update_org(
     if changes:
         sets = ", ".join(f"{k} = :{k}" for k in changes)  # keys come from the schema, not input
         ctx.db.execute(
-            text(f"UPDATE organization SET {sets} WHERE id = :o"),  # noqa: S608
+            text(f"UPDATE organization SET {sets} WHERE id = :o"),
             {**changes, "o": ctx.org_id},
         )
         audit.record(ctx.db, ctx.org_id, ctx.user_id, "org.update", str(ctx.org_id), changes)

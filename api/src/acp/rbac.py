@@ -22,11 +22,20 @@ class Perm(StrEnum):
     MEMBER_MANAGE = "member.manage"
     AUDIT_READ = "audit.read"
     BILLING_READ = "billing.read"
+    SYSTEM_READ = "system.read"
+    SYSTEM_MANAGE = "system.manage"
+    ASSET_READ = "asset.read"
+    ASSET_MANAGE = "asset.manage"
 
+
+_READ_INVENTORY = {Perm.SYSTEM_READ, Perm.ASSET_READ}
+_MANAGE_INVENTORY = {Perm.SYSTEM_MANAGE, Perm.ASSET_MANAGE}
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Perm]] = {
     Role.ORG_ADMIN: frozenset(
         {
+            *_READ_INVENTORY,
+            *_MANAGE_INVENTORY,
             Perm.ORG_READ,
             Perm.ORG_UPDATE,
             Perm.MEMBER_READ,
@@ -36,12 +45,20 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Perm]] = {
             Perm.BILLING_READ,
         }
     ),
-    Role.APPSEC: frozenset({Perm.ORG_READ, Perm.MEMBER_READ, Perm.AUDIT_READ}),
-    Role.DEVELOPER: frozenset({Perm.ORG_READ}),
-    Role.AUDITOR: frozenset({Perm.ORG_READ, Perm.MEMBER_READ, Perm.AUDIT_READ}),
+    Role.APPSEC: frozenset(
+        {*_READ_INVENTORY, *_MANAGE_INVENTORY, Perm.ORG_READ, Perm.MEMBER_READ, Perm.AUDIT_READ}
+    ),
+    # Developers read only systems assigned to them (scope_limited) and what links to them.
+    Role.DEVELOPER: frozenset({*_READ_INVENTORY, Perm.ORG_READ}),
+    Role.AUDITOR: frozenset({*_READ_INVENTORY, Perm.ORG_READ, Perm.MEMBER_READ, Perm.AUDIT_READ}),
     Role.BILLING: frozenset({Perm.ORG_READ, Perm.BILLING_READ}),
 }
 
 
 def allowed(role: Role, perm: Perm) -> bool:
     return perm in ROLE_PERMISSIONS[role]
+
+
+def scope_limited(role: Role) -> bool:
+    """Roles that see inventory only through explicit system assignments (IAM-03)."""
+    return role == Role.DEVELOPER

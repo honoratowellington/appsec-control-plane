@@ -66,4 +66,41 @@ export const CAN = {
   readMembers: (r: RoleName) => ["org_admin", "appsec", "auditor"].includes(r),
   readAudit: (r: RoleName) => ["org_admin", "appsec", "auditor"].includes(r),
   updateOrg: (r: RoleName) => r === "org_admin",
+  manageInventory: (r: RoleName) => r === "org_admin" || r === "appsec",
+  readInventory: (r: RoleName) => r !== "billing",
 };
+
+export type Criticality = "unclassified" | "low" | "medium" | "high" | "critical";
+export type DataClass = "unclassified" | "public" | "internal" | "confidential" | "restricted";
+export type AssetKind = "repository" | "component" | "application" | "api" | "workload";
+export const CRITICALITIES: Criticality[] = ["unclassified", "low", "medium", "high", "critical"];
+export const DATA_CLASSES: DataClass[] = ["unclassified", "public", "internal", "confidential", "restricted"];
+export const ASSET_KINDS: AssetKind[] = ["repository", "component", "application", "api", "workload"];
+
+export interface SystemSummary {
+  id: string; name: string; description: string; criticality: Criticality;
+  data_classification: DataClass; business_owner_id: string | null; technical_owner_id: string | null;
+  business_owner_email: string | null; technical_owner_email: string | null;
+  status: "active" | "decommissioned"; decommissioned_at: string | null;
+  decommission_reason: string | null; version: number; asset_count: number;
+}
+export interface SystemDetail extends SystemSummary {
+  assets: { id: string; name: string; kind: AssetKind; status: "active" | "retired" }[];
+  assignees: { user_id: string; email: string }[];
+}
+export interface OwnerEvent {
+  owner_kind: "business" | "technical"; user_id: string | null; user_email: string | null;
+  changed_by: string; changed_by_email: string | null; changed_at: string;
+}
+export interface Asset {
+  id: string; kind: AssetKind; provider: string; external_id: string; name: string;
+  parent_id: string | null; path: string | null;
+  coverage: "not_monitored" | "monitored" | "stale" | "disconnected";
+  status: "active" | "retired"; retired_at: string | null; retire_reason: string | null;
+  version: number; systems: { id: string; name: string }[];
+}
+export interface InventorySummary {
+  systems_active: number; systems_decommissioned: number; systems_unclassified: number;
+  assets_unique: number; assets_unlinked: number; assets_shared: number;
+}
+

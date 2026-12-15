@@ -46,5 +46,10 @@ mypy_path = "src"
 [tool.ruff.lint.per-file-ignores]
 # Fixed, development-only role passwords from db/init/01-roles.sql.
 "tests/conftest.py" = ["S106"]
+# Fixtures imported from test_identity are re-bound as test parameters.
+"tests/test_inventory.py" = ["F811"]
 # SQL kept readable on one line per statement.
 "migrations/versions/*" = ["E501"]
+# Query fragments are module constants or allowlisted column names; values are always bound.
+"src/acp/inventory_routes.py" = ["S608"]
+"src/acp/org_routes.py" = ["S608"]

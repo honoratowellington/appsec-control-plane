@@ -252,3 +252,26 @@ textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--border); bo
 /* Long option text (org or system names) must never widen the page. */
 .field select, .field input, .toolbar select { max-width: 100%; min-width: 0; }
 .field { min-width: 0; }
+
+/* M5: Owner console (separate shell) and consultant access. */
+.dl__row { display: contents; }
+.owner { min-height: 100vh; display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "top top" "nav main"; }
+.owner__top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px var(--gap); border-bottom: 1px solid var(--border); background: var(--surface); }
+.owner__brand { font-weight: 700; margin-right: auto; }
+.owner__nav { grid-area: nav; border-right: 1px solid var(--border); padding: var(--gap) 12px; }
+.owner__nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.owner__nav a { display: block; padding: 8px 12px; border-radius: var(--radius); color: inherit; text-decoration: none; }
+.owner__nav a:hover { background: var(--muted-bg); }
+.owner__nav a.active { background: var(--info-bg); color: var(--info-ink); font-weight: 600; }
+.owner__main { grid-area: main; }
+@media (max-width: 960px) {
+  .owner { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "nav" "main"; }
+  .owner__nav { border-right: 0; border-bottom: 1px solid var(--border); padding: 8px 12px; }
+  .owner__nav ul { display: flex; flex-wrap: wrap; }
+  .owner__top .topbar__email { display: none; }
+}
+.topbar__link { white-space: nowrap; }
+.sidenav__extra { list-style: none; margin: 0 0 12px; padding: 0; }
+.consultant-banner { margin-bottom: var(--gap); }
+@media (max-width: 960px) { .topbar__link { display: none; } }
+@media (min-width: 961px) { .sidenav__owner { display: none; } }

@@ -2,6 +2,15 @@
 
 ## [Unreleased] v0.3 Customer Foundation
 
+### M5 Console do Owner e acesso de consultor (2026-12-15)
+- Console do Owner separado (OWN-01, OWN-02, OWN-05) em `/owner`: visão geral com clientes, contratos, capacidade e saúde; clientes com contagens agregadas; contrato com versão; carteira de consultores; equipe; auditoria da plataforma. Receita e custos aparecem como indisponíveis (ADR-0019, ADR-0012).
+- O Owner não acessa sistemas, inventário, políticas, membros nem auditoria das organizações: a API responde 404 e o banco devolve 0 linhas, verificado em teste.
+- Papel Owner só pela CLI de operação (`python -m acp.cli platform-role grant|revoke|list`), com auditoria da plataforma.
+- Acesso de consultor (IAM-04, IAM-05): o Administrador concede em Administração > Consultores externos, com papel AppSec ou Auditor, motivo e prazo de até 90 dias. Expira sozinho, revogação corta na hora, MFA sempre exigido, entradas registradas na auditoria da organização.
+- Espaço "Meus clientes" para o consultor e aviso permanente com papel e prazo enquanto ele está dentro de um cliente.
+- Migração 0005: `platform_role`, `customer_contract`, `consultant_grant`, `org_usage` e `platform_audit_event`, com RLS forçada e agregados mantidos por triggers, sem BYPASSRLS.
+- Ajuda: artigo "Consultores externos e operação da plataforma". Testes de navegador e axe cobrem as novas telas nas 5 larguras.
+
 ### M4 Frontend profissional (2026-12-15)
 - Busca global (UX-04) com Ctrl+K ou `/`: páginas, sistemas e ativos, sempre no escopo do papel; nova rota `GET /v1/orgs/{org}/search` (ADR-0018).
 - Central de ajuda (DOC-01..04): guias por papel, primeiros passos, papéis e permissões, políticas, segurança, solução de problemas, versão e limites, com busca, em PT-BR e EN-US.

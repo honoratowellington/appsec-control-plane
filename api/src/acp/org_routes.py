@@ -1,13 +1,14 @@
 """Organizations, members and invitations (UX-01, IAM-02, SEC-04, SEC-06)."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, Row, text
 
 from acp import audit
 from acp.config import Settings
@@ -41,6 +42,9 @@ class OrgOut(BaseModel):
     locale: str
     mfa_required: bool
     role: RoleName | None = None
+    # "consultant": reached through a time-boxed grant, not a membership (IAM-05).
+    access: Literal["member", "consultant"] = "member"
+    access_expires_at: datetime | None = None
 
 
 class MeOut(BaseModel):
@@ -50,6 +54,7 @@ class MeOut(BaseModel):
     display_name: str
     mfa: bool
     organizations: list[OrgOut]
+    platform_roles: list[Literal["platform_owner", "consultant"]] = []
 
 
 class MemberOut(BaseModel):
@@ -119,13 +124,49 @@ def me(
             ),
             {"u": who.user_id},
         ).all()
+        platform_roles = (
+            s.execute(
+                text(
+                    "SELECT role FROM platform_role WHERE user_id = :u AND revoked_at IS NULL "
+                    "ORDER BY role"
+                ),
+                {"u": who.user_id},
+            )
+            .scalars()
+            .all()
+        )
+        granted: Sequence[Row[Any]] = []
+        if "consultant" in platform_roles:
+            granted = s.execute(
+                text(
+                    "SELECT o.id, o.name, o.locale, o.mfa_required, g.role, g.expires_at "
+                    "FROM consultant_grant g JOIN organization o ON o.id = g.org_id "
+                    "WHERE g.user_id = :u AND g.revoked_at IS NULL AND g.expires_at > now() "
+                    "AND NOT EXISTS (SELECT 1 FROM membership m WHERE m.org_id = g.org_id "
+                    " AND m.user_id = :u AND m.status = 'active') ORDER BY o.name"
+                ),
+                {"u": who.user_id},
+            ).all()
     return MeOut(
         id=u.id,
         email=u.email,
         email_verified=u.email_verified,
         display_name=u.display_name,
         mfa=bool(set(who.amr) & set(settings.mfa_amr_values)),
-        organizations=[OrgOut(**r._mapping) for r in orgs],
+        organizations=[OrgOut(**r._mapping) for r in orgs]
+        + [
+            OrgOut(
+                id=g.id,
+                name=g.name,
+                locale=g.locale,
+                mfa_required=g.mfa_required,
+                role=g.role,
+                access="consultant",
+                access_expires_at=g.expires_at,
+            )
+            for g in granted
+        ],
+        platform_roles=list(platform_roles),
     )
 
 

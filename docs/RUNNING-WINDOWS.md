@@ -37,6 +37,21 @@ Convites: o administrador gera o link em *Administração > Convites* e envia à
 
 > Este fluxo com Keycloak real ainda não foi executado. Os testes cobrem OIDC com um provedor simulado em processo (assinaturas RSA reais, JWKS, PKCE).
 
+## Owner da plataforma e consultores (M5)
+
+O papel Owner só é concedido pela linha de comando, com as credenciais do migrator. A pessoa precisa ter entrado uma vez antes.
+
+```powershell
+cd api; .venv\Scripts\activate
+$env:ACP_MIGRATION_DATABASE_URL="postgresql+psycopg://acp_migrator:<senha>@127.0.0.1:5432/acp"
+python -m acp.cli platform-role grant --email owner@example.com --role platform_owner
+python -m acp.cli platform-role list
+python -m acp.cli platform-role revoke --email owner@example.com --role platform_owner
+Remove-Item Env:ACP_MIGRATION_DATABASE_URL
+```
+
+Depois disso o Owner abre http://127.0.0.1:5173/owner. Consultores são habilitados pelo Owner em *Equipe da operação*, e cada cliente concede o acesso em *Administração > Consultores externos*. O Owner e os consultores sempre precisam de MFA.
+
 ## Frontend em modo desenvolvimento
 
 ```powershell

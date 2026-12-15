@@ -10,8 +10,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from acp import (
     __version__,
     auth_routes,
+    consultant_routes,
     inventory_routes,
     org_routes,
+    platform_routes,
     policy_routes,
     search_routes,
 )
@@ -86,6 +88,8 @@ def create_app(
     app.include_router(inventory_routes.router)
     app.include_router(policy_routes.router)
     app.include_router(search_routes.router)
+    app.include_router(consultant_routes.router)
+    app.include_router(platform_routes.router)
 
     @app.get("/health", response_model=Health)
     def health() -> Health:

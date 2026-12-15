@@ -3,7 +3,9 @@ import { Route, Routes } from "react-router-dom";
 import { DialogProvider } from "./components/Dialog";
 import { MODULES } from "./modules";
 import { Admin } from "./pages/Admin";
+import { OwnerConsole } from "./owner/OwnerConsole";
 import { Audit } from "./pages/Audit";
+import { Consultant } from "./pages/Consultant";
 import { GettingStarted } from "./pages/GettingStarted";
 import { Help } from "./pages/Help";
 import { Inventory } from "./pages/Inventory";
@@ -41,7 +43,9 @@ export function App() {
   return (
     <DialogProvider>
     <Routes>
+      <Route path="/owner/*" element={<OwnerConsole />} />
       <Route element={<AppShell />}>
+        <Route path="/consultant" element={<Consultant />} />
         <Route index element={<Overview extra={<GettingStarted />} />} />
         <Route path="/help/:id" element={<Help />} />
         <Route path="/invite" element={<Invite />} />

@@ -126,6 +126,24 @@ const pt: Article[] = [
     ],
   },
   {
+    id: "consultants", title: "Consultores externos e operação da plataforma", roles: ["org_admin", "appsec", "auditor"],
+    summary: "Como um consultor entra na sua organização, por quanto tempo, e o que a operação da plataforma enxerga.",
+    blocks: [
+      { p: "Consultores da operação não são membros. Eles só entram numa organização quando um Administrador dela concede acesso, em Administração, Consultores externos." },
+      { ul: [
+        "O papel é AppSec ou Auditor. Nunca Administrador.",
+        "O prazo vai de 1 a 90 dias e o motivo é obrigatório. O acesso expira sozinho.",
+        "O Administrador pode revogar a qualquer momento, com efeito imediato.",
+        "Toda concessão, revogação e entrada do consultor fica na auditoria da organização.",
+        "O consultor sempre entra com segundo fator (MFA), mesmo que a organização não exija.",
+        "Um consultor não concede acesso a outro consultor.",
+      ] },
+      { p: "O Owner da plataforma usa um console separado. Ele vê nome do cliente, contrato e contagens agregadas (membros, sistemas, ativos), mas não abre sistemas, inventário, políticas, membros nem a auditoria da organização." },
+      { note: "O contrato registrado pela operação não liga nem desliga o acesso de ninguém nesta versão." },
+      { links: [{ to: "/admin", label: "Abrir Administração" }, { to: "/audit", label: "Abrir Evidências e auditoria" }] },
+    ],
+  },
+  {
     id: "troubleshooting", title: "Solução de problemas", roles: ALL,
     summary: "Mensagens comuns e o que fazer.",
     blocks: [
@@ -255,6 +273,24 @@ const en: Article[] = [
         "The session lives in a protected cookie and expires. Signing out revokes it on the server.",
         "Removing a member cuts access immediately.",
       ] },
+    ],
+  },
+  {
+    id: "consultants", title: "External consultants and platform operations", roles: ["org_admin", "appsec", "auditor"],
+    summary: "How a consultant enters your organization, for how long, and what platform operations can see.",
+    blocks: [
+      { p: "Operations consultants are not members. They enter an organization only when one of its Administrators grants access, under Administration, External consultants." },
+      { ul: [
+        "The role is AppSec or Auditor. Never Administrator.",
+        "The duration is 1 to 90 days and a reason is required. Access expires on its own.",
+        "The Administrator can revoke it at any time, effective immediately.",
+        "Every grant, revocation and consultant entry is recorded in the organization's audit log.",
+        "Consultants always sign in with a second factor (MFA), even if the organization does not require it.",
+        "A consultant cannot grant access to another consultant.",
+      ] },
+      { p: "The platform Owner uses a separate console. It shows customer name, contract and aggregate counts (members, systems, assets), but never opens the organization's systems, inventory, policies, members or audit log." },
+      { note: "The contract recorded by operations does not turn anyone's access on or off in this version." },
+      { links: [{ to: "/admin", label: "Open Administration" }, { to: "/audit", label: "Open Evidence & Audit" }] },
     ],
   },
   {

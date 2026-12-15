@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, Path, Request
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
+from acp import audit
 from acp.config import Settings
 from acp.db import bind, scoped_session
 from acp.rbac import Perm, Role, allowed
@@ -91,6 +92,16 @@ class OrgContext:
     user_id: uuid.UUID
     role: Role
     db: Session
+    # Set when access comes from a time-boxed consultant grant instead of membership (IAM-05).
+    grant_id: uuid.UUID | None = None
+
+
+def has_mfa(who: Principal, settings: Settings) -> bool:
+    return bool(set(who.amr) & set(settings.mfa_amr_values))
+
+
+# A consultant entering a customer is logged at most once per grant per this window.
+CONSULTANT_ACCESS_LOG_WINDOW = "1 hour"
 
 
 def org_context(
@@ -99,9 +110,11 @@ def org_context(
     settings: Annotated[Settings, Depends(settings_dep)],
     engine: Annotated[Engine, Depends(engine_dep)],
 ) -> Iterator[OrgContext]:
-    """Open one transaction bound to an organization the user is an active member of.
+    """Open one transaction bound to an organization the user may act in.
 
-    Non-members get 404 so organization existence is not disclosed.
+    Access comes from an active membership or, for platform consultants, from an active,
+    unexpired grant made by the customer. Platform roles alone never grant access.
+    Anyone else gets 404 so organization existence is not disclosed.
     """
     with scoped_session(engine, user_id=who.user_id, org_id=org_id) as s:
         row = s.execute(
@@ -112,11 +125,70 @@ def org_context(
             ),
             {"o": org_id, "u": who.user_id},
         ).one_or_none()
-        if row is None:
+        if row is not None:
+            if row.mfa_required and not has_mfa(who, settings):
+                raise problem(403, "mfa_required")
+            yield OrgContext(org_id=org_id, user_id=who.user_id, role=Role(row.role), db=s)
+            return
+        grant = s.execute(
+            text(
+                "SELECT g.id, g.role FROM consultant_grant g "
+                "WHERE g.org_id = :o AND g.user_id = :u AND g.revoked_at IS NULL "
+                "AND g.expires_at > now() AND EXISTS (SELECT 1 FROM platform_role r "
+                " WHERE r.user_id = :u AND r.role = 'consultant' AND r.revoked_at IS NULL)"
+            ),
+            {"o": org_id, "u": who.user_id},
+        ).one_or_none()
+        if grant is None:
             raise problem(404, "not_found")
-        if row.mfa_required and not set(who.amr) & set(settings.mfa_amr_values):
+        if not has_mfa(who, settings):  # consultants always need MFA
             raise problem(403, "mfa_required")
-        yield OrgContext(org_id=org_id, user_id=who.user_id, role=Role(row.role), db=s)
+        _log_consultant_access(s, org_id, who.user_id, grant.id)
+        yield OrgContext(
+            org_id=org_id, user_id=who.user_id, role=Role(grant.role), db=s, grant_id=grant.id
+        )
+
+
+def _log_consultant_access(
+    s: Session, org_id: uuid.UUID, user_id: uuid.UUID, gid: uuid.UUID
+) -> None:
+    recent = s.execute(
+        text(
+            "SELECT 1 FROM audit_event WHERE org_id = :o AND action = 'consultant.access' "
+            "AND target = :t AND occurred_at > now() - CAST(:w AS interval) LIMIT 1"
+        ),
+        {"o": org_id, "t": f"grant:{gid}", "w": CONSULTANT_ACCESS_LOG_WINDOW},
+    ).first()
+    if recent is None:
+        audit.record(s, org_id, user_id, "consultant.access", f"grant:{gid}", {})
+
+
+@dataclass(frozen=True)
+class PlatformContext:
+    user_id: uuid.UUID
+    db: Session
+
+
+def platform_owner(
+    who: Annotated[Principal, Depends(principal)],
+    settings: Annotated[Settings, Depends(settings_dep)],
+    engine: Annotated[Engine, Depends(engine_dep)],
+) -> Iterator[PlatformContext]:
+    """Owner console context (IAM-04). Not a tenant context: binds no organization."""
+    with scoped_session(engine, user_id=who.user_id) as s:
+        ok = s.execute(
+            text(
+                "SELECT 1 FROM platform_role WHERE user_id = :u AND role = 'platform_owner' "
+                "AND revoked_at IS NULL"
+            ),
+            {"u": who.user_id},
+        ).first()
+        if ok is None:
+            raise problem(404, "not_found")
+        if not has_mfa(who, settings):
+            raise problem(403, "mfa_required")
+        bind(s, platform="owner")
+        yield PlatformContext(user_id=who.user_id, db=s)
 
 
 def require(perm: Perm):  # type: ignore[no-untyped-def]

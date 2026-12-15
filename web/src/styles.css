@@ -36,7 +36,7 @@ html, body { margin: 0; }
 body { font: 15px/1.5 var(--font); background: var(--bg); color: var(--text); }
 code { font-family: var(--mono); font-size: 0.9em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .skip-link { position: absolute; left: 8px; top: -48px; z-index: 10; background: var(--accent); color: var(--accent-ink); padding: 8px 12px; border-radius: var(--radius); }
 .skip-link:focus { top: 8px; }
 
@@ -126,7 +126,7 @@ button { cursor: pointer; }
 .steps li { counter-increment: s; padding: 6px 12px; border-radius: 999px; background: var(--muted-bg); color: var(--muted-ink); font-size: 14px; }
 .steps li::before { content: counter(s) ". "; }
 .steps li[aria-current="step"] { background: var(--info-bg); color: var(--info-ink); font-weight: 600; }
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; }
 .table thead th { font-size: 13px; color: var(--text-muted); font-weight: 600; border-top: 0; }
 .table td.actions { text-align: right; white-space: nowrap; }
 .callout { background: var(--info-bg); color: var(--info-ink); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 12px; display: grid; gap: 8px; }
@@ -200,3 +200,55 @@ textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--border); bo
 .table--compact th, .table--compact td { padding: 8px 6px; }
 .table--compact th[scope="row"] { white-space: normal; }
 .rule-meta { display: block; margin-top: 4px; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+
+/* M4 additions: dialogs, global search, help, getting started */
+.dialog { border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px); padding: 0; width: min(520px, calc(100vw - 32px)); background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
+.dialog::backdrop { background: rgba(15, 18, 22, 0.55); }
+.dialog form { padding: 20px 24px; display: grid; gap: 12px; }
+.dialog h2 { margin: 0; font-size: 18px; }
+.dialog p { margin: 0; }
+.dialog textarea { width: 100%; }
+.dialog__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.button--danger-solid { background: var(--error-ink); color: var(--surface); border: 1px solid var(--error-ink); }
+.button--danger-solid:disabled, .button--primary:disabled { opacity: 0.55; cursor: not-allowed; }
+.topbar__search { display: inline-flex; align-items: center; gap: 12px; color: var(--text-muted); min-width: 0; }
+.topbar__search kbd { font: 12px var(--mono); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; background: var(--bg); }
+@media (min-width: 961px) { .topbar__search { min-width: 220px; justify-content: space-between; } }
+@media (max-width: 960px) {
+  .topbar__search { padding: 6px 10px; }
+  .topbar__search kbd, .topbar__search-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.topbar__search svg { flex: 0 0 auto; }
+.dialog--search { width: min(680px, calc(100vw - 24px)); margin-top: 10vh; }
+.search { padding: 12px; display: grid; gap: 6px; }
+.search input { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: inherit; min-height: 44px; }
+.search__status { margin: 0 4px; }
+.search__list { max-height: min(60vh, 520px); overflow-y: auto; }
+.search__group { margin: 10px 8px 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.search__item { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 6px; cursor: pointer; min-height: 40px; align-items: center; }
+.search__item > span:last-child:not(:first-child) { text-align: right; overflow-wrap: anywhere; }
+.search__item--active { background: var(--info-bg); color: var(--info-ink); outline: 2px solid var(--focus); outline-offset: -2px; }
+.search__item--active .muted { color: inherit; }
+.search__hint { margin: 6px 4px 0; border-top: 1px solid var(--border); padding-top: 8px; }
+.field--search { max-width: 640px; margin-bottom: var(--gap); }
+.field--search input { font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: inherit; min-height: 40px; }
+.help-section { margin-bottom: var(--gap); }
+.help-section > h2 { font-size: 16px; margin: 0 0 12px; }
+.help-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.help-cards h3 { font-size: 16px; margin: 0 0 6px; }
+.help-cards p { margin: 0; }
+.help-article { max-width: 880px; }
+.help-article h1 { font-size: clamp(22px, 1.6vw, 28px); margin: 0 0 4px; }
+.help-article li { margin-bottom: 6px; }
+.help-version { margin-top: var(--gap); }
+.getting-started { margin-bottom: var(--gap); }
+.getting-started progress { width: 100%; height: 8px; accent-color: var(--accent); margin-bottom: 8px; }
+.gs-steps { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 0 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.gs-step { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border); }
+.gs-step .badge { flex: 0 0 auto; min-width: 84px; text-align: center; }
+.gs-step__text { display: grid; gap: 2px; min-width: 0; }
+.gs-step--done .gs-step__text a { color: var(--text-muted); }
+:where(a.button) { border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+/* Long option text (org or system names) must never widen the page. */
+.field select, .field input, .toolbar select { max-width: 100%; min-width: 0; }
+.field { min-width: 0; }

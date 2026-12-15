@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { api, ApiError, CAN, ROLES, type Invitation, type Member, type Org, type RoleName } from "../api";
+import { useDialog } from "../components/Dialog";
 import { useSession } from "../session";
 import { useApi } from "../useApi";
 import { LoadState } from "./States";
@@ -41,9 +42,12 @@ export function Admin() {
 function OrgSettings({ org }: { org: Org }) {
   const { t } = useTranslation();
   const { reload } = useSession();
+  const dialog = useDialog();
   const [msg, setMsg] = useState<string | null>(null);
   async function toggle() {
-    if (org.mfa_required && !window.confirm(t("admin.mfaOffConfirm"))) return;
+    if (org.mfa_required && !(await dialog.confirm({
+      title: t("admin.disableMfa"), body: t("admin.mfaOffConfirm"), confirmLabel: t("admin.disableMfa"), tone: "danger",
+    }))) return;
     try {
       await api("PATCH", `/v1/orgs/${org.id}`, { mfa_required: !org.mfa_required });
       await reload();
@@ -73,6 +77,7 @@ function Members({ org }: { org: Org }) {
   const [load, retry] = useApi<Member[]>(`/v1/orgs/${org.id}/members`);
   const [msg, setMsg] = useState<string | null>(null);
   const manage = CAN.manageMembers(org.role);
+  const dialog = useDialog();
   const myId = state.kind === "ready" ? state.me.id : "";
 
   async function change(m: Member, role: RoleName) {
@@ -85,7 +90,10 @@ function Members({ org }: { org: Org }) {
     retry();
   }
   async function remove(m: Member) {
-    if (!window.confirm(t("admin.removeConfirm", { email: m.email }))) return;
+    if (!(await dialog.confirm({
+      title: t("admin.removeTitle"), body: t("admin.removeConfirm", { email: m.email }),
+      confirmLabel: t("admin.remove"), tone: "danger",
+    }))) return;
     try {
       await api("DELETE", `/v1/orgs/${org.id}/members/${m.user_id}`);
       setMsg(null);
@@ -101,7 +109,7 @@ function Members({ org }: { org: Org }) {
       {msg && <p role="alert" className="state state--error">{msg}</p>}
       <LoadState load={load} retry={retry} />
       {load.kind === "ready" && (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={t("admin.members")}>
           <table className="table">
             <thead>
               <tr>
@@ -202,7 +210,7 @@ function Invitations({ org }: { org: Org }) {
       )}
       <LoadState load={load} retry={retry} />
       {load.kind === "ready" && load.data.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={t("admin.invitations")}>
           <table className="table">
             <thead>
               <tr>

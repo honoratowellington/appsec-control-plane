@@ -1,8 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { Route, Routes } from "react-router-dom";
+import { DialogProvider } from "./components/Dialog";
 import { MODULES } from "./modules";
 import { Admin } from "./pages/Admin";
 import { Audit } from "./pages/Audit";
+import { GettingStarted } from "./pages/GettingStarted";
+import { Help } from "./pages/Help";
 import { Inventory } from "./pages/Inventory";
 import { Invite, stashInviteToken } from "./pages/Invite";
 import { ModulePage } from "./pages/ModulePage";
@@ -16,7 +19,7 @@ import { useSession } from "./session";
 import { AppShell } from "./shell/AppShell";
 
 const REAL_PAGES: Record<string, () => React.JSX.Element | null> = {
-  admin: Admin, audit: Audit, systems: Systems, inventory: Inventory, policies: Policies,
+  admin: Admin, audit: Audit, systems: Systems, inventory: Inventory, policies: Policies, help: Help,
 };
 
 export function App() {
@@ -36,9 +39,11 @@ export function App() {
     );
   }
   return (
+    <DialogProvider>
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<Overview />} />
+        <Route index element={<Overview extra={<GettingStarted />} />} />
+        <Route path="/help/:id" element={<Help />} />
         <Route path="/invite" element={<Invite />} />
         <Route path="/systems/:id" element={<SystemDetail />} />
         {MODULES.filter((m) => m.id !== "overview").map((m) => {
@@ -48,5 +53,6 @@ export function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </DialogProvider>
   );
 }

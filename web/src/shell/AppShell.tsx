@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { GlobalSearch } from "../components/GlobalSearch";
 import { LOCALES, type Locale } from "../i18n";
 import { MODULES, type ModuleDef } from "../modules";
 import { Onboarding } from "../pages/Onboarding";
@@ -48,6 +49,7 @@ export function AppShell() {
             </select>
           </label>
         )}
+        <GlobalSearch />
         <label className="topbar__lang">
           <span className="visually-hidden">{t("lang.label")}</span>
           <select

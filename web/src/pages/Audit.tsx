@@ -22,7 +22,7 @@ export function Audit() {
           <LoadState load={load} retry={retry} />
           {load.kind === "ready" && (
             load.data.length === 0 ? <p className="muted">{t("audit.empty")}</p> : (
-              <div className="table-wrap">
+              <div className="table-wrap" tabIndex={0} role="region" aria-label={t("modules.audit")}>
                 <table className="table">
                   <thead>
                     <tr>

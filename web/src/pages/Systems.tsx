@@ -71,7 +71,7 @@ export function Systems() {
         {load.kind === "ready" && (load.data.length === 0 ? (
           <p className="muted empty-inline">{t(org.role === "developer" ? "systems.emptyDev" : "systems.empty")}</p>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label={t("modules.systems")}>
             <table className="table">
               <thead>
                 <tr>

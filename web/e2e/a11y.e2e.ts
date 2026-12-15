@@ -1,0 +1,49 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { call, createOrg, identity, noHorizontalOverflow, signIn } from "./helpers";
+
+/** WCAG 2.1 A/AA checks with axe, plus layout overflow, on every page of the slice. */
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+
+async function audit(page: Page, label: string) {
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const summary = result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+  expect(summary, `axe violations on ${label}`).toEqual([]);
+  await noHorizontalOverflow(page, label);
+}
+
+test("pages pass axe and fit the viewport", async ({ browser }, info) => {
+  const viewport = info.project.use.viewport!;
+  const page = await signIn(browser, identity("a11y"), "/", viewport);
+  await audit(page, "onboarding");
+  const orgId = await createOrg(page, `Org Sintética ${info.project.name}`);
+  const sys = await call(page, "POST", `/v1/orgs/${orgId}/systems`, { name: "Checkout", criticality: "high", data_classification: "confidential" });
+  const repo = await call(page, "POST", `/v1/orgs/${orgId}/assets`, { kind: "repository", name: "checkout-web", external_id: "github:acme/checkout-web" });
+  await call(page, "PUT", `/v1/orgs/${orgId}/systems/${sys.id}/assets/${repo.id}`);
+  for (const path of ["/", "/systems", `/systems/${sys.id}`, "/inventory", "/policies", `/policies?system=${sys.id}`,
+    "/audit", "/admin", "/help", "/help/roles", "/findings"]) {
+    await page.goto(path);
+    await audit(page, path);
+  }
+  // Dialogs and search are audited while open
+  await page.goto("/");
+  await page.getByRole("button", { name: /Buscar/ }).first().click();
+  await page.getByRole("combobox", { name: "Busca global" }).fill("che");
+  await expect(page.getByRole("dialog").getByRole("option").first()).toBeVisible();
+  const open = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  expect(open.violations.map((v) => v.id), "axe on open search").toEqual([]);
+});
+
+test("keyboard: skip link and focus visible", async ({ browser }, info) => {
+  const page = await signIn(browser, identity("kbd"), "/", info.project.use.viewport!);
+  await createOrg(page, "Org Sintética teclado");
+  await page.goto("/systems");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Pular para o conteúdo" });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main")).toBeFocused();
+});

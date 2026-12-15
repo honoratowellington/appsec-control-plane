@@ -192,7 +192,12 @@ def platform_owner(
 
 
 def require(perm: Perm):  # type: ignore[no-untyped-def]
-    def checker(ctx: Annotated[OrgContext, Depends(org_context)]) -> OrgContext:
+    # scope="function": the transaction commits BEFORE the response is sent. With FastAPI's
+    # default ("request") a client could get 2xx for a write that later fails to commit, and a
+    # follow-up request could race the commit and miss the row (seen as flaky 404s in E2E).
+    def checker(
+        ctx: Annotated[OrgContext, Depends(org_context, scope="function")],
+    ) -> OrgContext:
         if not allowed(ctx.role, perm):
             raise problem(403, "forbidden")
         return ctx

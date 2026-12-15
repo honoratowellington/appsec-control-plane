@@ -74,7 +74,7 @@ def create_app(
         openapi_url="/openapi.json" if docs else None,
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
-    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.cookie_secure)
     app.state.settings = settings
     app.state.engine = engine or make_engine(settings.database_url)
     app.state.oidc = oidc or OidcClient(

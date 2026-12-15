@@ -125,7 +125,8 @@ def record(
     )
 
 
-Ctx = Annotated[PlatformContext, Depends(platform_owner)]
+# scope="function": commit before the response is sent (same reason as deps.require).
+Ctx = Annotated[PlatformContext, Depends(platform_owner, scope="function")]
 
 CUSTOMERS = (
     "SELECT o.id AS org_id, o.name, o.created_at, o.mfa_required, "

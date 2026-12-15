@@ -4,10 +4,13 @@ from typing import Literal
 
 from fastapi import FastAPI
 from pydantic import BaseModel
+from sqlalchemy import Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from acp import __version__
+from acp import __version__, auth_routes, org_routes
 from acp.config import Settings, get_settings
+from acp.db import make_engine
+from acp.oidc import OidcClient
 from acp.security_headers import SecurityHeadersMiddleware
 
 IntegrationState = Literal[
@@ -43,7 +46,11 @@ CAPABILITIES = [
 ]
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    engine: Engine | None = None,
+    oidc: OidcClient | None = None,
+) -> FastAPI:
     settings = settings or get_settings()
     docs = settings.environment == "development"
     app = FastAPI(
@@ -55,6 +62,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
     app.add_middleware(SecurityHeadersMiddleware)
+    app.state.settings = settings
+    app.state.engine = engine or make_engine(settings.database_url)
+    app.state.oidc = oidc or OidcClient(
+        settings.oidc_issuer,
+        settings.oidc_client_id,
+        settings.oidc_client_secret,
+        settings.redirect_uri,
+    )
+    app.include_router(auth_routes.router)
+    app.include_router(org_routes.router)
 
     @app.get("/health", response_model=Health)
     def health() -> Health:

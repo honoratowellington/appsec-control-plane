@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { LOCALES, type Locale } from "../i18n";
 import { MODULES, type ModuleDef } from "../modules";
+import { Onboarding } from "../pages/Onboarding";
+import { useSession } from "../session";
 
 const GROUPS: ModuleDef["group"][] = ["operate", "govern", "measure", "configure"];
 
@@ -12,6 +14,9 @@ export function AppShell() {
   const [navOpen, setNavOpen] = useState(false);
   const searchId = useId();
   const location = useLocation();
+  const { state, org, selectOrg, logout } = useSession();
+  const me = state.kind === "ready" ? state.me : null;
+  const needsOnboarding = !org && location.pathname !== "/invite";
 
   const visible = useMemo(() => {
     const q = query.trim().toLocaleLowerCase(i18n.language);
@@ -33,6 +38,16 @@ export function AppShell() {
           {navOpen ? t("app.closeMenu") : t("app.menu")}
         </button>
         <span className="topbar__brand">{t("app.name")}</span>
+        {me && me.organizations.length > 0 && (
+          <label className="topbar__org">
+            <span className="visually-hidden">{t("user.org")}</span>
+            <select value={org?.id ?? ""} onChange={(e) => selectOrg(e.target.value)}>
+              {me.organizations.map((o) => (
+                <option key={o.id} value={o.id}>{o.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="topbar__lang">
           <span className="visually-hidden">{t("lang.label")}</span>
           <select
@@ -44,6 +59,13 @@ export function AppShell() {
             ))}
           </select>
         </label>
+        {me && (
+          <div className="topbar__user">
+            <span className="topbar__email" title={me.email}>{me.email}</span>
+            {org && <span className="badge badge--muted">{t(`roles.${org.role}`)}</span>}
+            <button type="button" onClick={() => void logout()}>{t("user.logout")}</button>
+          </div>
+        )}
       </header>
 
       <nav id="primary-nav" className="sidenav" aria-label={t("app.name")}>
@@ -57,6 +79,14 @@ export function AppShell() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
+        <label className="sidenav__lang">
+          <span>{t("lang.label")}</span>
+          <select value={i18n.language} onChange={(e) => void i18n.changeLanguage(e.target.value as Locale)}>
+            {LOCALES.map((l) => (
+              <option key={l} value={l}>{t(`lang.${l}`)}</option>
+            ))}
+          </select>
+        </label>
         {visible.length === 0 && <p className="sidenav__empty" role="status">{t("search.empty")}</p>}
         {GROUPS.map((g) => {
           const items = visible.filter((m) => m.group === g);
@@ -79,7 +109,7 @@ export function AppShell() {
       </nav>
 
       <main id="main" className="content" tabIndex={-1} key={location.pathname}>
-        <Outlet />
+        {needsOnboarding ? <Onboarding /> : <Outlet />}
       </main>
     </div>
   );

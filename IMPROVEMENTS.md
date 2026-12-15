@@ -1,0 +1,29 @@
+# Melhoria contínua
+
+Backlog mantido pelos ciclos automáticos de melhoria. Prioridade: segurança/isolamento
+(RLS, RBAC, OIDC) > bugs > testes faltando > performance > DX/docs. Mudanças de arquitetura,
+de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e esperam decisão.
+Áreas do M5 (console do Owner, workspace do Consultor) ficam fora destes ciclos.
+
+## Linha de base (2026-12-15, `main` em f9c529d)
+
+- API: ruff, ruff format, mypy strict limpos; pytest 122 passando (com Postgres 16).
+- Web: typecheck limpo; vitest 32 passando; `npm audit` sem vulnerabilidades.
+- `pip-audit` sem vulnerabilidades conhecidas.
+
+## Backlog
+
+| # | Item | Área | Impacto | Esforço | Risco | Estado |
+|---|---|---|---|---|---|---|
+| 1 | HSTS quando servido por HTTPS | segurança (headers) | médio | baixo | baixo | PR aberto |
+| 2 | `/auth/login` sem autenticação grava uma linha em `oidc_login` por chamada e nada apaga as expiradas: crescimento ilimitado da tabela (DoS de armazenamento). Precisa de limpeza (migração + GRANT DELETE + política RLS) e/ou rate limit | segurança (OIDC) | alto | médio | médio (toca RLS/migração) | proposta: aguarda decisão |
+| 3 | Sessões expiradas/revogadas em `user_session` também nunca são removidas | higiene de dados | médio | médio | médio | proposta, junto com o 2 |
+| 4 | Cookies com prefixo `__Host-` em HTTPS (`__Host-acp_session`, `__Host-acp_csrf`) impedem sobrescrita por subdomínio | segurança (sessão) | médio | baixo | médio (muda nomes de cookie lidos pela web; ADR-0015) | proposta |
+| 5 | Logout e login não geram evento de auditoria por organização | auditoria | baixo | baixo | baixo | a avaliar |
+| 6 | Medir cobertura (pytest-cov / vitest coverage) na CI para impedir regressão | testes | médio | baixo | baixo (dependência dev nova, leve) | a fazer |
+| 7 | Testes unitários do `OidcClient` sem rede (issuer divergente, `azp`, nonce, alg `none`/HS256, kid desconhecido) | testes (OIDC) | médio | baixo | baixo | a fazer |
+| 8 | Rate limiting de login (pendente no ADR-0015) | segurança | médio | médio | médio (decisão de infra) | proposta |
+
+## Feito
+
+- 2026-12-15 — #1 HSTS (`max-age=31536000; includeSubDomains`) só quando `public_url` é HTTPS, com teste.

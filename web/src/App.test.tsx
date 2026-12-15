@@ -50,9 +50,9 @@ const okMeta = (async () =>
 
 describe("routing", () => {
   it("opens a module directly by URL (UX-03)", () => {
-    at("/help");
-    expect(screen.getByRole("heading", { level: 1, name: "Central de ajuda" })).toBeTruthy();
-    expect(screen.getByText("Em construção na versão 0.3")).toBeTruthy();
+    at("/approvals");
+    expect(screen.getByRole("heading", { level: 1, name: "Aprovações" })).toBeTruthy();
+    expect(screen.getByText("Planejado para a versão 0.5")).toBeTruthy();
   });
 
   it("labels not-yet-available modules as planned, without fake data", () => {
@@ -323,5 +323,129 @@ describe("policy center (POL, ADR-0013)", () => {
     await waitFor(() => expect(within(card).getByRole("row", { name: /SCA \(dependências\) Somente Critical main .* Sistema/ })).toBeTruthy());
     expect(within(card).getAllByText("Sem política desejada")).toHaveLength(3);
     expect(within(card).getByRole("link", { name: "Abrir na Central de políticas" }).getAttribute("href")).toBe("/policies?system=s1");
+  });
+});
+
+describe("M4: dialogs, global search, help, getting started", () => {
+  const O = "/api/v1/orgs/00000000-0000-4000-8000-000000000001";
+  function routes(table: Record<string, unknown>) {
+    const calls: { method: string; path: string }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({ method, path: url });
+      const hit = table[`${method} ${url}`];
+      if (hit === undefined) return new Response("{}", { status: 404 });
+      return hit === null ? new Response(null, { status: 204 }) : new Response(JSON.stringify(hit), { status: 200 });
+    }));
+    return calls;
+  }
+  const members = [
+    { user_id: "u1", email: "dev@example.com", display_name: "", role: "org_admin", status: "active", version: 1 },
+    { user_id: "u9", email: "ana@example.com", display_name: "", role: "developer", status: "active", version: 1 },
+  ];
+
+  it("asks for confirmation in an accessible dialog before removing a member", async () => {
+    const calls = routes({ [`GET ${O}/members`]: members, [`GET ${O}/invitations`]: [], [`DELETE ${O}/members/u9`]: null });
+    at("/admin", "org_admin");
+    const row = (await screen.findByText("ana@example.com")).closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Remover" }));
+    const dlg = screen.getByRole("dialog", { name: "Remover membro?" });
+    expect(within(dlg).getByText(/ana@example.com/)).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe("Cancelar"); // safe default for a destructive action
+    fireEvent.click(within(dlg).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+    fireEvent.click(within(row).getByRole("button", { name: "Remover" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remover" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.path.endsWith("/members/u9"))).toBe(true));
+  });
+
+  it("requires a 10-character reason to retire an asset", async () => {
+    routes({ [`GET ${O}/assets?status=active`]: [{
+      id: "a1", kind: "repository", provider: "manual", external_id: "github:acme/api", name: "api",
+      parent_id: null, path: null, coverage: "not_monitored", status: "active", retired_at: null,
+      retire_reason: null, version: 1, systems: [],
+    }] });
+    at("/inventory", "appsec");
+    fireEvent.click(await screen.findByRole("button", { name: "Retirar" }));
+    const dlg = screen.getByRole("dialog", { name: "Retirar api?" });
+    const confirm = within(dlg).getByRole("button", { name: "Retirar" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(within(dlg).getByLabelText("Motivo da retirada"), { target: { value: "curto" } });
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(within(dlg).getByLabelText("Motivo da retirada"), { target: { value: "Repositório arquivado em dezembro" } });
+    expect(confirm.disabled).toBe(false);
+  });
+
+  it("opens global search with Ctrl+K and shows scoped systems from the API", async () => {
+    const calls = routes({
+      [`GET ${O}/systems?status=active`]: [], [`GET ${O}/inventory/summary`]: {
+        systems_active: 0, systems_decommissioned: 0, systems_unclassified: 0, assets_unique: 0, assets_unlinked: 0, assets_shared: 0,
+      },
+      [`GET ${O}/search?q=chec`]: {
+        query: "chec", assets: [],
+        systems: [{ type: "system", id: "s1", name: "Checkout", detail: "high", status: "active" }],
+      },
+    });
+    at("/systems", "developer");
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const box = screen.getByRole("combobox", { name: "Busca global" });
+    expect(document.activeElement).toBe(box);
+    fireEvent.change(box, { target: { value: "chec" } });
+    const option = await screen.findByRole("option", { name: /Checkout/ });
+    expect(option.textContent).toContain("Alta");
+    expect(calls.filter((c) => c.path.includes("/search")).length).toBe(1); // debounced
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("searches only pages for billing, without calling the API", async () => {
+    const calls = routes({});
+    at("/help", "billing");
+    fireEvent.click(screen.getByRole("button", { name: /Buscar/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Busca global" }), { target: { value: "ajuda" } });
+    expect(screen.getByRole("option", { name: "Central de ajuda" })).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(calls.some((c) => c.path.includes("/search"))).toBe(false);
+  });
+
+  it("offers role guides, searchable articles and an article view (DOC-01..04)", async () => {
+    routes({ "GET /api/v1/meta": { version: "0.3.0.dev0" } });
+    at("/help", "developer");
+    expect(screen.getByRole("heading", { name: "Para o seu papel (Desenvolvedor)" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Guia do desenvolvedor" }).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText("Buscar na ajuda"), { target: { value: "segundo fator" } });
+    expect(screen.getByRole("link", { name: "Segurança da conta e da organização" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Guia do auditor" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Buscar na ajuda"), { target: { value: "zzzz" } });
+    expect(screen.getByText(/Nenhum artigo encontrado/)).toBeTruthy();
+    cleanup();
+    at("/help/limits", "developer");
+    expect(screen.getByRole("heading", { level: 1, name: "Versão, limites e o que ainda não existe" })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("Versão da API: 0.3.0.dev0", { exact: false })).toBeTruthy());
+  });
+
+  it("shows unknown help articles as not found", () => {
+    at("/help/nope", "developer");
+    expect(screen.getByRole("heading", { name: "Página não encontrada" })).toBeTruthy();
+  });
+
+  it("guides onboarding from real data only", async () => {
+    routes({
+      "GET /api/v1/meta": { version: "0.3.0.dev0", merge_authorization: "disabled", capabilities: [] },
+      [`GET ${O}/members`]: members,
+      [`GET ${O}/inventory/summary`]: { systems_active: 2, systems_decommissioned: 0, systems_unclassified: 1, assets_unique: 3, assets_unlinked: 0, assets_shared: 0 },
+      [`GET ${O}/policies`]: [],
+    });
+    at("/", "appsec");
+    await waitFor(() => expect(screen.getByText("4 de 6 concluídos")).toBeTruthy());
+    const card = screen.getByRole("heading", { name: "Primeiros passos" }).closest("section")!;
+    const policy = within(card).getByRole("link", { name: "Definir a política da organização" }).closest("li")!;
+    expect(within(policy).getByText("Pendente")).toBeTruthy();
+    expect(within(card).getByText("v0.4")).toBeTruthy();
+    cleanup();
+    routes({ "GET /api/v1/meta": { version: "x", merge_authorization: "disabled", capabilities: [] } });
+    at("/", "developer");
+    expect(screen.queryByRole("heading", { name: "Primeiros passos" })).toBeNull();
   });
 });

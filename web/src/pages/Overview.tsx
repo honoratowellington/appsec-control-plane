@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 interface Capability { id: string; state: string; note: string }
@@ -6,7 +6,7 @@ interface Meta { version: string; merge_authorization: string; capabilities: Cap
 
 type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready"; meta: Meta };
 
-export function Overview({ fetcher = fetch }: { fetcher?: typeof fetch }) {
+export function Overview({ fetcher = fetch, extra }: { fetcher?: typeof fetch; extra?: ReactNode }) {
   const { t } = useTranslation();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
 
@@ -30,6 +30,7 @@ export function Overview({ fetcher = fetch }: { fetcher?: typeof fetch }) {
         <h1>{t("overview.title")}</h1>
         <p className="page-header__intro">{t("overview.intro")}</p>
       </header>
+      {extra}
       {load.kind === "loading" && <p role="status" className="state">{t("state.loading")}</p>}
       {load.kind === "error" && (
         <div role="alert" className="state state--error">

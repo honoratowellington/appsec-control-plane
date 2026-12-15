@@ -56,6 +56,40 @@ jobs:
       - run: npm test
       - run: npx vite build
 
+  e2e:
+    # Browser E2E + axe (WCAG 2.1 AA) at 390/1366/1920/2560/3440 px against the real API,
+    # a disposable Postgres and an in-process fake IdP (api/tests/e2e_server.py).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      ACP_TEST_ADMIN_URL: postgresql+psycopg://postgres:ci-only@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - run: pip install -e ".[dev]"
+        working-directory: api
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npx playwright test
+        working-directory: web
+
   legacy-v02:
     runs-on: ubuntu-latest
     timeout-minutes: 5

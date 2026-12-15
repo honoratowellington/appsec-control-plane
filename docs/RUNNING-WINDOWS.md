@@ -59,4 +59,18 @@ cd ..\web
 npm test; npm run typecheck
 ```
 
+### Testes de navegador e acessibilidade (M4)
+
+Rodam o fluxo completo e o axe (WCAG 2.1 AA) em 390, 1366, 1920, 2560 e 3440 px. Sobem sozinhos a API com um IdP simulado (`api/tests/e2e_server.py`) e o build do frontend. **Apagam e recriam o banco `acp_test`**: use só um PostgreSQL descartável.
+
+```powershell
+cd web
+npx playwright install chromium
+$env:ACP_TEST_ADMIN_URL="postgresql+psycopg://postgres:<senha do .env>@127.0.0.1:5432/postgres"
+$env:ACP_E2E_PYTHON="..\api\.venv\Scripts\python.exe"
+npm run e2e
+```
+
+As portas 8000 e 4173 precisam estar livres. O IdP simulado aprova qualquer identidade sintética: nunca exponha esse servidor fora de 127.0.0.1.
+
 O piloto v0.2 continua funcionando como antes, a partir de `legacy/v0.2` (ver o README dele).

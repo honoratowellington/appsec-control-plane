@@ -2,6 +2,14 @@
 
 ## [Unreleased] v0.3 Customer Foundation
 
+### M4 Frontend profissional (2026-12-15)
+- Busca global (UX-04) com Ctrl+K ou `/`: páginas, sistemas e ativos, sempre no escopo do papel; nova rota `GET /v1/orgs/{org}/search` (ADR-0018).
+- Central de ajuda (DOC-01..04): guias por papel, primeiros passos, papéis e permissões, políticas, segurança, solução de problemas, versão e limites, com busca, em PT-BR e EN-US.
+- Primeiros passos na Visão geral para Administrador e AppSec, calculados a partir de dados reais.
+- Diálogos acessíveis próprios para remover membro, deixar de exigir MFA e retirar ativo (motivo com no mínimo 10 caracteres), no lugar das caixas nativas do navegador.
+- Acessibilidade: tabelas com rolagem focáveis e rotuladas; campos com nomes longos não alargam a página; rótulos de busca e diálogos com nome acessível exato.
+- Testes de navegador no repositório e no CI (Playwright + axe, WCAG 2.1 AA) em 390, 1366, 1920, 2560 e 3440 px, com fluxo completo de administrador e desenvolvedor.
+
 ### M3 Central de políticas (2026-12-15)
 - Política desejada por escopo (organização, sistema, ativo) com versões imutáveis, concorrência otimista e evento de auditoria `policy.version` (ADR-0017).
 - Seleção exata por módulo: Critical e High, somente Critical ou somente High. "Somente High" exige confirmação explícita, porque não inclui Critical.

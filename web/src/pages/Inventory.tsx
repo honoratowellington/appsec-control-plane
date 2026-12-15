@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, ASSET_KINDS, CAN, type Asset, type AssetKind } from "../api";
+import { useDialog } from "../components/Dialog";
 import { useSession } from "../session";
 import { useApi } from "../useApi";
 import { errorText, Forbidden } from "./common";
@@ -11,9 +12,21 @@ export function Inventory() {
   const { t } = useTranslation();
   const { org } = useSession();
   const [kind, setKind] = useState<AssetKind | "">("");
-  const [status, setStatus] = useState<"active" | "retired" | "all">("active");
+  const [params0] = useSearchParams();
+  const [status, setStatus] = useState<"active" | "retired" | "all">(() => {
+    const st = params0.get("status");
+    return st === "retired" || st === "all" ? st : "active";
+  });
   const [unlinked, setUnlinked] = useState(false);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() => params0.get("q") ?? "");
+  // Global search links here with ?q=; follow later links while the page stays mounted.
+  const urlQ = params0.get("q");
+  const [seenQ, setSeenQ] = useState(urlQ);
+  if (urlQ !== seenQ) {
+    setSeenQ(urlQ);
+    setQ(urlQ ?? "");
+    if (params0.get("status") === "all") setStatus("all");
+  }
   const [creating, setCreating] = useState(false);
   const allowed = !!org && CAN.readInventory(org.role);
   const params = new URLSearchParams({ status });
@@ -58,7 +71,7 @@ export function Inventory() {
         </div>
         <LoadState load={load} retry={retry} />
         {load.kind === "ready" && (load.data.length === 0 ? <p className="muted empty-inline">{t("inventory.empty")}</p> : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label={t("modules.inventory")}>
             <table className="table">
               <thead>
                 <tr>
@@ -104,13 +117,18 @@ export function Inventory() {
 
 function RetireButton({ orgId, asset, onDone }: { orgId: string; asset: Asset; onDone: () => void }) {
   const { t } = useTranslation();
+  const dialog = useDialog();
   async function retire() {
-    const reason = window.prompt(t("inventory.retirePrompt", { name: asset.name }));
+    const reason = await dialog.prompt({
+      title: t("inventory.retireTitle", { name: asset.name }), body: t("inventory.retireBody"),
+      label: t("inventory.retireReason"), minLength: 10, maxLength: 1000,
+      confirmLabel: t("inventory.retire"), tone: "danger",
+    });
     if (!reason) return;
     try {
       await api("POST", `/v1/orgs/${orgId}/assets/${asset.id}/retire`, { reason, version: asset.version });
     } catch (err) {
-      window.alert(errorText(err));
+      await dialog.alert({ title: t("inventory.retire"), body: errorText(err) });
     }
     onDone();
   }

@@ -137,3 +137,6 @@ export interface EffectivePolicy {
   target_type: "system" | "asset"; target_id: string; state: "desired_only";
   contexts: { system_id: string | null; system_name: string | null; modules: EffectiveModule[] }[];
 }
+
+export interface SearchHit { type: "system" | "asset"; id: string; name: string; detail: string; kind: AssetKind | null; status: string }
+export interface SearchResult { query: string; systems: SearchHit[]; assets: SearchHit[] }

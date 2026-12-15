@@ -6,14 +6,14 @@ grows without bound. The runtime role still has no DELETE grant: it can only cal
 that can no longer be used. The DELETE policies apply only to the owner role, and only to
 dead rows, so RLS keeps every live row out of reach (ADR-0005, ADR-0015).
 
-Revision ID: 0005
-Revises: 0004
+Revision ID: 0006
+Revises: 0005
 """
 
 from alembic import op
 
-revision = "0005"
-down_revision = "0004"
+revision = "0006"
+down_revision = "0005"
 
 UPGRADE = r"""
 CREATE INDEX oidc_login_expires ON oidc_login (expires_at);

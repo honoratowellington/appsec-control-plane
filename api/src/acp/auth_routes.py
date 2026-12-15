@@ -59,7 +59,7 @@ def login(
         raise problem(503, "idp_unavailable") from None
     with scoped_session(engine, login_state_hash=digest(state)) as s:
         # Public endpoint: every call also removes a bounded batch of dead login states and
-        # sessions, so storage stays proportional to live logins (migration 0005).
+        # sessions, so storage stays proportional to live logins (migration 0006).
         s.execute(text("SELECT acp_purge_expired_auth(:n)"), {"n": PURGE_BATCH})
         s.execute(
             text(

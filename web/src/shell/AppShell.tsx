@@ -45,7 +45,13 @@ export function AppShell() {
         >
           {navOpen ? t("app.closeMenu") : t("app.menu")}
         </button>
-        <span className="topbar__brand">{t("app.name")}</span>
+        <span className="topbar__brand">
+          <svg className="topbar__logo" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+            <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="currentColor" />
+            <path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="var(--accent-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {t("app.name")}
+        </span>
         {me && me.organizations.length > 0 && (
           <label className="topbar__org">
             <span className="visually-hidden">{t("user.org")}</span>

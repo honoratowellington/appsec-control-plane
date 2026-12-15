@@ -2,6 +2,15 @@
 
 ## [Unreleased] v0.3 Customer Foundation
 
+### M1 Identidade, organização e RBAC (2026-12-15)
+- Login OIDC (Authorization Code + PKCE) com verificação completa do ID token; sessão por cookie opaco e CSRF por token; logout com revogação (ADR-0015).
+- Organizações: criação no onboarding (criador vira Administrador), cota por usuário, MFA exigida por padrão e configurável pelo Administrador.
+- Papéis Administrador, AppSec, Desenvolvedor, Auditor e Faturamento, verificados no servidor em toda rota.
+- Convites com link de uso único, 7 dias, vinculado ao e-mail verificado; revogação; troca de papel com controle de concorrência; remoção de membro com corte imediato de acesso; proteção do último administrador.
+- Auditoria de todas as mutações administrativas e tela de Evidências e auditoria.
+- Migração 0002: `app_user`, `membership`, `invitation`, `user_session`, `oidc_login` com RLS forçada.
+- Frontend: tela de entrada, onboarding, seletor de organização, Administração (membros, convites, MFA) e Auditoria, em PT-BR e EN-US.
+
 ### M0 Fundação (2026-12-15)
 - Repositório consolidado: piloto v0.2.0 (`legacy/v0.2`, sem alterações de código), kit de laboratório e blueprint v1.0.
 - ADR-0001 a ADR-0014, incluindo a resolução das contradições entre backlog, prompt e arquitetura (escopo do slice, Policy Center só configuração, IdP de desenvolvimento, v0.2 congelada).

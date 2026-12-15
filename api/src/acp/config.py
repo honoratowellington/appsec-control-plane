@@ -12,7 +12,33 @@ class Settings(BaseSettings):
     # Application role: must NOT own tables and must NOT have BYPASSRLS (ADR-0005).
     database_url: str = "postgresql+psycopg://acp_app:acp_app_dev@127.0.0.1:5432/acp"
     allowed_hosts: list[str] = ["127.0.0.1", "localhost"]
+    # Browser origins allowed to send state-changing requests (exact match).
+    allowed_origins: list[str] = ["http://127.0.0.1:5173", "http://127.0.0.1:8000"]
+    # Public URL of the web app; the API is reached under {public_url}/api.
+    public_url: str = "http://127.0.0.1:5173"
+
     oidc_issuer: str = "http://127.0.0.1:8081/realms/acp-dev"
+    oidc_client_id: str = "acp-api"
+    oidc_client_secret: str = ""
+    # `amr` values accepted as multi-factor (RFC 8176 names plus common IdP values).
+    mfa_amr_values: list[str] = ["mfa", "otp", "hwk", "swk", "sc", "webauthn", "fpt", "face"]
+
+    # New organizations require MFA unless this is false (local IdPs without `amr`).
+    default_mfa_required: bool = True
+
+    session_ttl_minutes: int = 480
+    login_ttl_minutes: int = 10
+    invitation_ttl_days: int = 7
+    max_orgs_per_user: int = 5
+    max_pending_invitations_per_org: int = 200
+
+    @property
+    def cookie_secure(self) -> bool:
+        return self.public_url.startswith("https://")
+
+    @property
+    def redirect_uri(self) -> str:
+        return f"{self.public_url}/api/auth/callback"
 
 
 @lru_cache

@@ -26,6 +26,8 @@ services:
       db: { condition: service_healthy }
     restart: "no"
 
+  # Login (OIDC) does not work from this container yet: the browser and the API must see
+  # the same issuer URL. For M1 run the API on the host instead (docs/RUNNING-WINDOWS.md).
   api:
     build: ./api
     environment:

@@ -15,6 +15,28 @@ docker compose up --build
 
 > O `docker compose` ainda não foi executado em Windows nem no CI. Os testes abaixo foram executados em Linux.
 
+## Login local (M1)
+
+O login usa OIDC. Para o navegador e a API enxergarem o mesmo endereço do IdP, rode banco e Keycloak pelo compose e a API no Windows:
+
+```powershell
+docker compose up db migrate idp
+cd api
+python -m venv .venv; .venv\Scripts\activate
+pip install -e .
+# carrega as variáveis ACP_* do arquivo .env na raiz (copie para api\.env)
+copy ..\.env .env
+uvicorn acp.main:app --host 127.0.0.1 --port 8000
+```
+
+Em outro terminal, `cd web; npm ci; npm run dev` e abra http://127.0.0.1:5173.
+
+No Keycloak (http://127.0.0.1:8081, realm `acp-dev`), crie usuários sintéticos em *Users*, marque *Email verified* e defina senha. Para MFA, adicione a ação *Configure OTP*. Se o Keycloak não enviar o claim `amr`, a API não reconhece o MFA e bloqueia organizações que exigem MFA; nesse caso use `ACP_DEFAULT_MFA_REQUIRED=false` apenas localmente.
+
+Convites: o administrador gera o link em *Administração > Convites* e envia à pessoa. Envio automático por e-mail ainda não existe.
+
+> Este fluxo com Keycloak real ainda não foi executado. Os testes cobrem OIDC com um provedor simulado em processo (assinaturas RSA reais, JWKS, PKCE).
+
 ## Frontend em modo desenvolvimento
 
 ```powershell

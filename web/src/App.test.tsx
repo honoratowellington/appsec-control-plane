@@ -1,17 +1,45 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Me, Org, RoleName } from "./api";
 import { App } from "./App";
 import i18n from "./i18n";
 import { Overview } from "./pages/Overview";
+import { StaticSession } from "./session";
+
+type SessionState = Parameters<typeof StaticSession>[0]["value"]["state"];
+
+function me(role: RoleName | null): Me {
+  const organizations: Org[] = role
+    ? [{ id: "00000000-0000-4000-8000-000000000001", name: "Synthetic Org", locale: "pt-BR", mfa_required: true, role }]
+    : [];
+  return { id: "u1", email: "dev@example.com", email_verified: true, display_name: "", mfa: true, organizations };
+}
 
 beforeEach(async () => {
   await i18n.changeLanguage("pt-BR");
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
-function at(path: string) {
-  return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
+function at(path: string, role: RoleName | null = "org_admin", state?: SessionState) {
+  const st: SessionState = state ?? { kind: "ready", me: me(role) };
+  const org = st.kind === "ready" ? st.me.organizations[0] ?? null : null;
+  const value = { state: st, org, selectOrg: () => {}, reload: async () => {}, logout: async () => {} };
+  return render(
+    <StaticSession value={value}>
+      <MemoryRouter initialEntries={[path]}><App /></MemoryRouter>
+    </StaticSession>,
+  );
+}
+
+function mockFetch(routes: Record<string, unknown>) {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const key = Object.keys(routes).find((k) => url.startsWith(k));
+    return key ? new Response(JSON.stringify(routes[key]), { status: 200 }) : new Response("{}", { status: 404 });
+  }));
 }
 
 const okMeta = (async () =>
@@ -42,7 +70,7 @@ describe("routing", () => {
 describe("i18n", () => {
   it("switches navigation to en-US (DOC-02)", async () => {
     at("/systems");
-    fireEvent.change(screen.getByLabelText("Idioma"), { target: { value: "en-US" } });
+    fireEvent.change(screen.getAllByLabelText("Idioma")[0], { target: { value: "en-US" } });
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Systems" })).toBeTruthy());
     expect(document.documentElement.lang).toBe("en-US");
   });
@@ -73,5 +101,69 @@ describe("overview states (UX-05)", () => {
     render(<Overview fetcher={failing} />);
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
     expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeTruthy();
+  });
+});
+
+describe("session gate (IAM-01, UX-01)", () => {
+  it("shows sign-in for anonymous visitors, with a login link carrying the path", () => {
+    at("/policies", null, { kind: "anonymous" });
+    const link = screen.getByRole("link", { name: "Entrar" });
+    expect(link.getAttribute("href")).toMatch(/^\/api\/auth\/login\?next=/);
+  });
+
+  it("sends users without an organization to onboarding", () => {
+    at("/findings", null);
+    expect(screen.getByRole("heading", { level: 1, name: "Vamos configurar sua organização" })).toBeTruthy();
+    expect(screen.getByLabelText("Nome da organização")).toBeTruthy();
+  });
+
+  it("shows active organization and role in the top bar", () => {
+    at("/", "appsec");
+    expect(screen.getByRole("combobox", { name: "Organização ativa" })).toBeTruthy();
+    expect(screen.getAllByText("AppSec").length).toBeGreaterThan(0);
+  });
+});
+
+describe("administration (IAM-02)", () => {
+  it("tells a developer the role does not allow member management", () => {
+    at("/admin", "developer");
+    expect(screen.getByRole("alert").textContent).toBe("Seu papel não permite esta ação.");
+  });
+
+  it("lists members with role controls for an admin", async () => {
+    mockFetch({
+      "/api/v1/orgs/00000000-0000-4000-8000-000000000001/members": [
+        { user_id: "u1", email: "dev@example.com", display_name: "", role: "org_admin", status: "active", version: 1 },
+      ],
+      "/api/v1/orgs/00000000-0000-4000-8000-000000000001/invitations": [],
+    });
+    at("/admin", "org_admin");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Papel de dev@example.com" })).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Convidar" })).toBeTruthy();
+  });
+
+  it("shows read-only roles to an auditor, without invitations", async () => {
+    mockFetch({
+      "/api/v1/orgs/00000000-0000-4000-8000-000000000001/members": [
+        { user_id: "u2", email: "a@example.com", display_name: "", role: "org_admin", status: "active", version: 1 },
+      ],
+    });
+    at("/admin", "auditor");
+    await waitFor(() => expect(screen.getByText("a@example.com")).toBeTruthy());
+    expect(screen.queryByRole("combobox", { name: /Papel de/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Convidar" })).toBeNull();
+  });
+});
+
+describe("api client", () => {
+  it("sends the CSRF token on mutations and maps error codes", async () => {
+    document.cookie = "acp_csrf=tok123";
+    const f = vi.fn(async () => new Response(JSON.stringify({ detail: { code: "last_admin" } }), { status: 409 }));
+    vi.stubGlobal("fetch", f);
+    const { api, ApiError } = await import("./api");
+    await expect(api("DELETE", "/v1/x")).rejects.toEqual(new ApiError(409, "last_admin"));
+    const init = (f.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect((init.headers as Record<string, string>)["X-CSRF-Token"]).toBe("tok123");
+    expect(init.credentials).toBe("same-origin");
   });
 });

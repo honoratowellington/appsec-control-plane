@@ -1,0 +1,3 @@
+PASS offline rendering, synthetic mock API, desktop 1440px and mobile 390px, severity filter
+PASS offline DOM XSS literal rendering and pagination 25/5
+E2E: blocked at page.goto: ERR_BLOCKED_BY_ADMINISTRATOR

@@ -1,0 +1,28 @@
+test_csrf_and_host (test_app.ApiTests.test_csrf_and_host) ... ok
+test_forged_empty_report_no_authority (test_app.ApiTests.test_forged_empty_report_no_authority) ... ok
+test_isolation_and_audit (test_app.ApiTests.test_isolation_and_audit) ... ok
+test_parser_rejects_ambiguous_json (test_app.ApiTests.test_parser_rejects_ambiguous_json) ... ok
+test_quota (test_app.ApiTests.test_quota) ... ok
+test_rate_limit (test_app.ApiTests.test_rate_limit) ... ok
+test_security_headers (test_app.ApiTests.test_security_headers) ... ok
+test_size_limit (test_app.ApiTests.test_size_limit) ... ok
+test_sql_injection_as_data (test_app.ApiTests.test_sql_injection_as_data) ... ok
+test_token_scope_and_rotation (test_app.ApiTests.test_token_scope_and_rotation) ... ok
+test_cli_exit_codes (test_app.PolicyTests.test_cli_exit_codes) ... ok
+test_critical (test_app.PolicyTests.test_critical) ... ok
+test_dedup_keeps_higher (test_app.PolicyTests.test_dedup_keeps_higher) ... ok
+test_failed_sarif (test_app.PolicyTests.test_failed_sarif) ... ok
+test_false_module (test_app.PolicyTests.test_false_module) ... ok
+test_incomplete (test_app.PolicyTests.test_incomplete) ... ok
+test_invalid_sarif_missing_results (test_app.PolicyTests.test_invalid_sarif_missing_results) ... ok
+test_invalid_trivy_section (test_app.PolicyTests.test_invalid_trivy_section) ... ok
+test_pass_policy_only (test_app.PolicyTests.test_pass_policy_only) ... ok
+test_truncated_fingerprint_distinct (test_app.PolicyTests.test_truncated_fingerprint_distinct) ... ok
+test_unknown (test_app.PolicyTests.test_unknown) ... ok
+test_unknown_iac_status (test_app.PolicyTests.test_unknown_iac_status) ... ok
+test_unsupported_schema_version (test_app.PolicyTests.test_unsupported_schema_version) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 10.416s
+
+OK

@@ -1,0 +1,19 @@
+services:
+  appsec:
+    build: .
+    environment:
+      APPSEC_TENANTS: ${APPSEC_TENANTS:?Configure APPSEC_TENANTS in .env}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - appsec_data:/opt/appsec/data
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 64
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+volumes:
+  appsec_data:

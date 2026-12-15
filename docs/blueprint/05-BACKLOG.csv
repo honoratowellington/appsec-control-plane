@@ -1,0 +1,130 @@
+﻿ID,Domain,Release,Priority,Requirement,Dependency,Acceptance,Status
+UX-01,UX,0.3,P0,Onboarding guiado,,"Conta, organização, integração e política têm estados explícitos e recuperáveis",Planned
+UX-02,UX,0.3,P0,Layout responsivo,,Sem overflow horizontal indevido em 390 a 3440 px,Planned
+UX-03,UX,0.3,P0,Rotas independentes,,Navegação direta abre módulo correspondente,Planned
+UX-04,UX,0.3,P0,Busca global,,Resultados respeitam escopo do usuário,Planned
+UX-05,UX,0.3,P0,Estados de interface,,"Vazio, erro, pending e stale distinguíveis",Planned
+UX-06,UX,0.3,P0,Acessibilidade,,Fluxos principais operáveis por teclado e foco visível,Planned
+IAM-01,IAM,0.3,P0,OIDC e MFA,UX-01,Sessão válida e MFA exigida conforme política,Planned
+IAM-02,IAM,0.3,P0,RBAC de organização,UX-01,"Admin, AppSec e Dev têm autorizações server-side distintas",Planned
+IAM-03,IAM,0.3,P0,Escopo de sistema,UX-01,Dev não consulta ativo fora do escopo,Planned
+IAM-04,IAM,0.3,P0,Owner segregado,UX-01,Owner não lê findings sem delegação,Planned
+IAM-05,IAM,0.3,P0,Consultor delegado,UX-01,Acesso expira e é auditado,Planned
+IAM-06,IAM,0.3,P0,Auditor e billing,UX-01,Leitura e cobrança possuem escopos independentes,Planned
+SEC-01,SEC,0.3,P0,Isolamento tenant,IAM-01,Testes cruzados negam leitura e escrita,Planned
+SEC-02,SEC,0.3,P0,Secrets e redaction,IAM-01,Nenhuma credencial aparece em evidências ou logs,Planned
+SEC-03,SEC,0.3,P0,Rate limits e quotas,IAM-01,Excesso não degrada tenants não relacionados,Planned
+SEC-04,SEC,0.3,P0,Auditoria,IAM-01,Mutações privilegiadas registram identidade e versão,Planned
+SEC-05,SEC,0.3,P0,Restore,IAM-01,Backup restaurado em ambiente segregado,Planned
+SEC-06,SEC,0.3,P0,Offboarding,IAM-01,Revogação e retenção verificadas,Planned
+SEC-07,SEC,0.3,P0,Trust boundaries,IAM-01,Worker e IA não possuem autoridade de gate,Planned
+SEC-08,SEC,0.3,P0,Resposta a incidentes,IAM-01,Runbook e comunicação testados em exercício controlado,Planned
+AST-01,AST,0.3,P0,Portfólio de sistemas,IAM-02,Criação manual e owner de negócio,Planned
+AST-02,AST,0.3,P0,Inventário de ativos,IAM-02,ID externo estável e tipo de ativo,Planned
+AST-03,AST,0.3,P0,Vínculos M:N,IAM-02,Componente compartilhado não duplica total global,Planned
+AST-04,AST,0.3,P0,Monorepo,IAM-02,Escopos por componente e caminho,Planned
+AST-05,AST,0.3,P0,Histórico ownership,IAM-02,Mudanças não reescrevem atribuições passadas,Planned
+AST-06,AST,0.3,P0,Desativação,IAM-02,Estado de cobertura separado de retirada comprovada,Planned
+INT-01,INT,0.4,P0,GitHub App,AST-02,Autorização e permissões verificadas no tenant de teste,Planned
+INT-02,INT,0.4,P0,Discovery,AST-02,Inventário paginado de repos autorizados,Planned
+INT-03,INT,0.4,P0,Branches,AST-02,Lista de destinos reais atualizada,Planned
+INT-04,INT,0.4,P0,Eventos confiáveis,AST-02,"Origem, escopo e dedup validados",Planned
+INT-05,INT,0.4,P0,Health e drift,AST-02,Revogação e proteção ausente visíveis,Planned
+INT-06,INT,0.4,P0,GitLab/Azure DevOps,AST-02,Adaptador validado separadamente (P1),Planned
+INT-07,INT,0.4,P0,Notificações,AST-02,Preferências e entrega sem duplicidade,Planned
+SCN-01,SCN,0.4,P0,SAST,INT-01,Cobertura e regras por linguagem verificáveis,Planned
+SCN-02,SCN,0.4,P0,SCA,INT-01,Inventário lockfile e versão da base disponíveis,Planned
+SCN-03,SCN,0.4,P0,IaC,INT-01,Regra e recurso identificados,Planned
+SCN-04,SCN,0.4,P0,Secrets,INT-01,Evidência redigida antes de persistir,Planned
+SCN-05,SCN,0.4,P0,Containers/SBOM/licenças,INT-01,Digest e componentes versionados,Planned
+SCN-06,SCN,0.4,P0,Agenda 24h,INT-01,Execução ou falha registrada por escopo,Planned
+SCN-07,SCN,0.4,P0,PR por revisão,INT-01,Nova revisão invalida decisão anterior,Planned
+SCN-08,SCN,0.4,P0,Reteste/eventos,INT-01,Jobs direcionados com autorização e estado,Planned
+SCN-09,SCN,0.4,P0,Proveniência e aplicabilidade,INT-01,Relatório não confiável não libera gate,Planned
+VUL-01,VUL,0.5,P0,Identidade de finding,SCN-09,Reexecuções equivalentes não duplicam,Planned
+VUL-02,VUL,0.5,P0,Dimensões de estado,SCN-09,Ticket fechado não altera estado técnico,Planned
+VUL-03,VUL,0.5,P0,Timeline,SCN-09,Eventos com origem e sequência preservados,Planned
+VUL-04,VUL,0.5,P0,Fix verificado,SCN-09,Evidência conclusiva no escopo afetado,Planned
+VUL-05,VUL,0.5,P0,Perda de cobertura,SCN-09,Exclusão ou falha não aumenta fixes,Planned
+VUL-06,VUL,0.5,P0,Recorrência,SCN-09,Reintrodução reabre episódio e histórico,Planned
+BAS-01,BAS,0.5,P0,Baseline inicial,VUL-01,Snapshot por branch e revisão preservado,Planned
+BAS-02,BAS,0.5,P0,Comparação operacional,VUL-01,Escopos comparáveis e evidência causal,Planned
+BAS-03,BAS,0.5,P0,Classificação diferencial,VUL-01,"Novas, legadas, agravadas e regressões separadas",Planned
+BAS-04,BAS,0.5,P0,Nova divulgação/detecção,VUL-01,Não atribui automaticamente a dev,Planned
+BAS-05,BAS,0.5,P0,Ratchet,VUL-01,Fix retira tolerância e retorno vira regressão,Planned
+BAS-06,BAS,0.5,P0,Reset auditado,VUL-01,"Aprovação e diff, sem reescrever histórico",Planned
+POL-01,POL,0.5,P0,Severidades exatas,BAS-02,High-only não implica Critical,Planned
+POL-02,POL,0.5,P0,Branches,BAS-02,Regra aplica ao destino selecionado,Planned
+POL-03,POL,0.5,P0,Herança,BAS-02,Conflitos exigem resolução explícita,Planned
+POL-04,POL,0.5,P0,Monitor/enforce,BAS-02,Monitor não conta bloqueio real,Planned
+POL-05,POL,0.5,P0,Evidence gate,BAS-02,Missing/stale/wrong SHA nunca PASS,Planned
+POL-06,POL,0.5,P0,Exceção e bypass,BAS-02,"Escopo, prazo e aprovação verificados",Planned
+POL-07,POL,0.5,P0,Verificação SCM,BAS-02,Required check efetivo confirmado,Planned
+GOV-01,GOV,0.5,P0,Falso positivo,VUL-02,Motivo e evidência com aprovação independente,Planned
+GOV-02,GOV,0.5,P0,Reclassificação,VUL-02,Original preservada e contextual versionada,Planned
+GOV-03,GOV,0.5,P0,By design / N/A,VUL-02,"Não violação demonstrada, não fix",Planned
+GOV-04,GOV,0.5,P0,Aceitação de risco,VUL-02,"Risco técnico permanece, owner aprova",Planned
+GOV-05,GOV,0.5,P0,Mitigação e snooze,VUL-02,Residual e validade documentados,Planned
+GOV-06,GOV,0.5,P0,Approval Inbox,VUL-02,"Solicitar, revisar, devolver, rejeitar",Planned
+GOV-07,GOV,0.5,P0,Expiração e revogação,VUL-02,Decisão inválida deixa de dispensar regra,Planned
+GOV-08,GOV,0.5,P0,Operação em massa,VUL-02,Preview de escopo e aprovação adicional,Planned
+REM-01,REM,0.6,P0,Board nativo,VUL-04,Tarefas e findings rastreáveis,Planned
+REM-02,REM,0.6,P0,Vínculo 1:1,VUL-04,Um ticket principal sem duplicação,Planned
+REM-03,REM,0.6,P0,Jira/Trello/GitHub,VUL-04,Integrações isoladas com workflow testado,Planned
+REM-04,REM,0.6,P0,Reteste após fechamento,VUL-04,Persistência reabre mesmo ticket autorizado,Planned
+REM-05,REM,0.6,P0,Agrupamento,VUL-04,Cada finding mantém identidade,Planned
+REM-06,REM,0.6,P0,Reconciliação,VUL-04,"Falhas, loops, exclusão e retries tratados",Planned
+REM-07,REM,0.6,P0,Campanhas/SLA,VUL-04,Prazo e progresso por finding,Planned
+MET-01,MET,0.6,P0,PRs e findings bloqueados,POL-07,Dedup e evidência de enforcement,Planned
+MET-02,MET,0.6,P0,Prevenção comprovada,POL-07,Bypass não conta como prevenção,Planned
+MET-03,MET,0.6,P0,Fix e backlog,POL-07,Motivos de saída conciliados,Planned
+MET-04,MET,0.6,P0,Aging e SLA,POL-07,Prazo não reinicia por rescan,Planned
+MET-05,MET,0.6,P0,Atribuição contextual,POL-07,Causalidade e denominador exibidos,Planned
+MET-06,MET,0.6,P0,Cobertura e latência,POL-07,Falhas e reuso separados,Planned
+MET-07,MET,0.6,P0,Drilldown e snapshots,POL-07,Fórmulas versionadas e fontes reproduzíveis,Planned
+DOC-01,DOC,0.3,P0,Help Center,UX-03,Guias por perfil e busca,Planned
+DOC-02,DOC,0.3,P0,PT-BR e EN-US,UX-03,Strings e relatórios localizados,Planned
+DOC-03,DOC,0.3,P0,Quickstart,UX-03,Onboarding documentado sem JSON,Planned
+DOC-04,DOC,0.3,P0,Troubleshooting e changelog,UX-03,Versão e limites explícitos,Planned
+MSS-01,MSS,0.6,P0,Carteira de consultor,IAM-05,Somente clientes atribuídos,Planned
+MSS-02,MSS,0.6,P0,Catálogo e solicitações,IAM-05,Escopo e responsável registrados,Planned
+MSS-03,MSS,0.6,P0,Horas e aprovação,IAM-05,Extras dependem de autorização,Planned
+MSS-04,MSS,0.6,P0,Revisão semanal,IAM-05,Atividades e evidências registradas,Planned
+MSS-05,MSS,0.6,P0,Relatório mensal,IAM-05,Métricas e recomendações revisadas,Planned
+MSS-06,MSS,0.6,P0,Capacidade e handover,IAM-05,Horas comprometidas e continuidade visíveis,Planned
+OWN-01,OWN,0.3,P0,Console separado,IAM-04,Financeiro sem acesso técnico implícito,Planned
+OWN-02,OWN,0.3,P0,Clientes e contratos,IAM-04,Estado contratual e acesso independentes,Planned
+OWN-03,OWN,0.3,P0,Receita e recebíveis,IAM-04,MRR separado de caixa,Planned
+OWN-04,OWN,0.3,P0,Custos e margem,IAM-04,Custo tenant e contribuição reconciliados,Planned
+OWN-05,OWN,0.3,P0,Capacidade e saúde,IAM-04,Utilização e incidentes visíveis,Planned
+BIL-01,BIL,0.8,P1,Catálogo PWU,AST-02,Pesos versionados e dedup lógico,Planned
+BIL-02,BIL,0.8,P1,Média trimestral,AST-02,Dias ponderados e dados faltantes explícitos,Planned
+BIL-03,BIL,0.8,P1,Novos clientes,AST-02,Somente período contratado,Planned
+BIL-04,BIL,0.8,P1,Fatura e contestação,AST-02,Memória de cálculo reproduzível,Planned
+BIL-05,BIL,0.8,P1,Entitlements,AST-02,Funcionalidade contratada validada no backend,Planned
+BIL-06,BIL,0.8,P1,Pagamentos,AST-02,"Provedor homologado, sem cartão próprio",Planned
+CMP-01,CMP,0.7,P1,NIST CSF,MET-07,Current/Target e cobertura separados,Planned
+CMP-02,CMP,0.7,P1,SAMM/SSDF/ASVS,MET-07,Avaliações e versões independentes,Planned
+CMP-03,CMP,0.7,P1,Mapa de controles,MET-07,Evidências vinculadas sem alegar certificação,Planned
+CMP-04,CMP,0.7,P1,Audit snapshot,MET-07,Escopo sistema e período reproduzíveis,Planned
+CMP-05,CMP,0.7,P1,Plano de ação,MET-07,"Owner, prazo e evidências",Planned
+GRF-01,GRF,0.7,P1,Grafo de ativos,AST-03,Vínculos com proveniência,Planned
+GRF-02,GRF,0.7,P1,Attack paths defensivos,AST-03,Observado/inferido/desconhecido distinguidos,Planned
+GRF-03,GRF,0.7,P1,What-if,AST-03,Impacto hipotético não é prova de exploração,Planned
+GRF-04,GRF,0.7,P1,Reachability e VEX,AST-03,Contexto e limitações documentados,Planned
+THM-01,THM,0.7,P1,DFD e STRIDE,GRF-01,Modelo por sistema revisável,Planned
+THM-02,THM,0.7,P1,Mudanças,GRF-01,Diff e revisão incremental,Planned
+THM-03,THM,0.7,P1,Requisitos de segurança,GRF-01,Critérios aplicáveis por funcionalidade,Planned
+AIG-01,AIG,0.7,P1,GPT/Claude/BYOM,SEC-07,"Opt-in, orçamento e minimização",Planned
+AIG-02,AIG,0.7,P1,Sugestão de agrupamento,SEC-07,Humano aprova vínculo,Planned
+AIG-03,AIG,0.7,P1,Orientação de correção,SEC-07,Referências e aprovação humana,Planned
+AIG-04,AIG,0.7,P1,Segurança de IA,SEC-07,Sem autoridade de gate ou ações autônomas,Planned
+DYN-01,DYN,0.8,P1,DAST autorizado,SEC-07,Escopo verificado e supervisão,Planned
+DYN-02,DYN,0.8,P1,API inventory,SEC-07,Importação autorizada de especificação,Planned
+DYN-03,DYN,0.8,P1,Evidências,SEC-07,Resultados de laboratório e limitações,Planned
+CLD-01,CLD,0.8,P2,AWS/Azure/GCP,AST-02,Permissões read-only revisadas,Planned
+CLD-02,CLD,0.8,P2,K8s e CSPM,AST-02,Inventário e postura com cobertura,Planned
+CLD-03,CLD,0.8,P2,Supabase/Vercel/Firebase,AST-02,Adaptadores avaliados por demanda,Planned
+BNK-01,BNK,1.0,P2,Benchmark opt-in,CMP-01,Dados agregados e consentimento governado,Planned
+BNK-02,BNK,1.0,P2,Coortes e supressão,CMP-01,Amostra insuficiente não mostra números,Planned
+BNK-03,BNK,1.0,P2,Proteção de inferência,CMP-01,Revisão privacy e metodologia versionada,Planned

@@ -1,0 +1,17 @@
+{
+  "revision": "demo-incomplete",
+  "reports": [
+    {
+      "format": "trivy",
+      "completed": [
+        "SCA",
+        "IAC",
+        "SECRETS"
+      ],
+      "data": {
+        "SchemaVersion": 2,
+        "Results": []
+      }
+    }
+  ]
+}

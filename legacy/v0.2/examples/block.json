@@ -1,0 +1,74 @@
+{
+  "revision": "demo-block",
+  "reports": [
+    {
+      "format": "trivy",
+      "completed": [
+        "SCA",
+        "IAC",
+        "SECRETS"
+      ],
+      "data": {
+        "SchemaVersion": 2,
+        "Results": [
+          {
+            "Target": "requirements.txt",
+            "Vulnerabilities": [
+              {
+                "VulnerabilityID": "CVE-2099-12345",
+                "PkgName": "synthetic-package",
+                "Severity": "CRITICAL",
+                "FixedVersion": "2.0",
+                "CweIDs": [
+                  "CWE-79"
+                ]
+              }
+            ]
+          },
+          {
+            "Target": "infra/main.tf",
+            "Misconfigurations": [
+              {
+                "ID": "DEMO-IAC",
+                "Severity": "HIGH",
+                "Status": "FAIL"
+              }
+            ]
+          },
+          {
+            "Target": "config.env",
+            "Secrets": [
+              {
+                "RuleID": "DEMO-SECRET",
+                "Severity": "HIGH",
+                "StartLine": 3,
+                "Match": "SYNTHETIC-NOT-A-REAL-SECRET"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "format": "sarif",
+      "module": "SAST",
+      "completed": [
+        "SAST"
+      ],
+      "data": {
+        "version": "2.1.0",
+        "runs": [
+          {
+            "tool": {
+              "driver": {
+                "name": "demo-sast",
+                "rules": []
+              }
+            },
+            "results": []
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "revision": "demo-pass",
+  "reports": [
+    {
+      "format": "trivy",
+      "completed": [
+        "SCA",
+        "IAC",
+        "SECRETS"
+      ],
+      "data": {
+        "SchemaVersion": 2,
+        "Results": []
+      }
+    },
+    {
+      "format": "sarif",
+      "module": "SAST",
+      "completed": [
+        "SAST"
+      ],
+      "data": {
+        "version": "2.1.0",
+        "runs": [
+          {
+            "tool": {
+              "driver": {
+                "name": "demo-sast",
+                "rules": []
+              }
+            },
+            "results": []
+          }
+        ]
+      }
+    }
+  ]
+}

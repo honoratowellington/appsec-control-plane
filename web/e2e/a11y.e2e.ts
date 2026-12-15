@@ -57,3 +57,17 @@ test("keyboard: skip link and focus visible", async ({ browser }, info) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("#main")).toBeFocused();
 });
+
+test("dark mode passes axe (contrast)", async ({ browser }, info) => {
+  // One viewport is enough: colours do not change with width.
+  test.skip(info.project.name !== "a11y-laptop-1366", "dark mode checked at 1366 px only");
+  const page = await signIn(browser, identity("dark"), "/", info.project.use.viewport!);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await audit(page, "onboarding (dark)");
+  const orgId = await createOrg(page, "Org Escura");
+  const sys = await call(page, "POST", `/v1/orgs/${orgId}/systems`, { name: "Checkout", criticality: "critical" });
+  for (const path of ["/", "/systems", `/systems/${sys.id}`, "/inventory", "/policies", "/audit", "/admin", "/help"]) {
+    await page.goto(path);
+    await audit(page, `${path} (dark)`);
+  }
+});

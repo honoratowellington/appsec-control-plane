@@ -50,6 +50,7 @@ mypy_path = "src"
 "tests/test_inventory.py" = ["F811"]
 "tests/test_policies.py" = ["F811"]
 "tests/test_search.py" = ["F811"]
+"tests/test_commit_before_response.py" = ["F811"]
 # SQL kept readable on one line per statement.
 "migrations/versions/*" = ["E501"]
 # Query fragments are module constants or allowlisted column names; values are always bound.

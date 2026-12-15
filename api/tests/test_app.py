@@ -21,6 +21,16 @@ def test_security_headers_present() -> None:
     assert r.headers["cache-control"] == "no-store"
 
 
+def test_hsts_only_when_served_over_https() -> None:
+    assert "strict-transport-security" not in client().get("/health").headers
+    https = TestClient(
+        create_app(Settings(public_url="https://app.example")), base_url="http://127.0.0.1"
+    )
+    hsts = https.get("/health").headers["strict-transport-security"]
+    assert "max-age=31536000" in hsts
+    assert "includeSubDomains" in hsts
+
+
 def test_untrusted_host_rejected() -> None:
     r = client().get("/health", headers={"Host": "evil.example"})
     assert r.status_code == 400

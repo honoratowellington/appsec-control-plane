@@ -34,6 +34,7 @@ export function GettingStarted() {
   if (steps.some((x) => x.done === "loading")) {
     return <p role="status" className="state">{t("state.loading")}</p>;
   }
+  const next = steps.find((x) => x.done === false);
   return (
     <section className="card getting-started" aria-labelledby="gs-h">
       <div className="card__header">
@@ -41,9 +42,15 @@ export function GettingStarted() {
         <span className="muted small">{t("gettingStarted.progress", { done, total: steps.length })}</span>
       </div>
       <progress max={steps.length} value={done} aria-labelledby="gs-h" />
+      {next && (
+        <div className="gs-next">
+          <span className="muted small">{t("gettingStarted.nextLabel")}</span>
+          <Link className="button button--primary" to={next.to}>{t(`gettingStarted.step.${next.id}`)}</Link>
+        </div>
+      )}
       <ol className="gs-steps">
         {steps.map((x) => (
-          <li key={x.id} className={x.done === true ? "gs-step gs-step--done" : "gs-step"}>
+          <li key={x.id} className={`gs-step${x.done === true ? " gs-step--done" : ""}${x === next ? " gs-step--next" : ""}`}>
             <span className={`badge ${x.done === true ? "badge--info" : "badge--outline"}`}>
               {t(x.done === true ? "gettingStarted.done" : x.done === null ? "gettingStarted.unknown" : "gettingStarted.todo")}
             </span>

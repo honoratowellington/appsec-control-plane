@@ -462,6 +462,10 @@ describe("M4: dialogs, global search, help, getting started", () => {
     const policy = within(card).getByRole("link", { name: "Definir a política da organização" }).closest("li")!;
     expect(within(policy).getByText("Pendente")).toBeTruthy();
     expect(within(card).getByText("v0.4")).toBeTruthy();
+    // The first pending step is offered as the main action.
+    const next = within(card).getByText("Próximo passo").parentElement!;
+    expect(within(next).getByRole("link").getAttribute("href")).toBe(
+      within(card).getAllByRole("link").find((a) => a.closest("li.gs-step--next"))!.getAttribute("href"));
     const kpis = screen.getByRole("region", { name: "Resumo do inventário" });
     expect(within(kpis).getByRole("link", { name: /Sistemas sem classificação/ }).getAttribute("href")).toBe("/systems");
     expect(within(kpis).getByRole("link", { name: /3\s*Ativos únicos/ }).getAttribute("href")).toBe("/inventory");

@@ -287,6 +287,7 @@ export const enUS: Messages = {
     limitsLink: "Limits of this version",
   },
   gettingStarted: {
+    nextLabel: "Next step",
     title: "Getting started",
     progress: "{{done}} of {{total}} done",
     done: "Done", todo: "To do", unknown: "Unavailable", planned: "v0.4",

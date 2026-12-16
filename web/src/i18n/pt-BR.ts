@@ -285,6 +285,7 @@ export const ptBR = {
     limitsLink: "Limites desta versão",
   },
   gettingStarted: {
+    nextLabel: "Próximo passo",
     title: "Primeiros passos",
     progress: "{{done}} de {{total}} concluídos",
     done: "Feito", todo: "Pendente", unknown: "Indisponível", planned: "v0.4",

@@ -19,7 +19,7 @@ export function Inventory() {
     const st = params0.get("status");
     return st === "retired" || st === "all" ? st : "active";
   });
-  const [unlinked, setUnlinked] = useState(false);
+  const [unlinked, setUnlinked] = useState(() => params0.get("unlinked") === "1");
   const [q, setQ] = useState(() => params0.get("q") ?? "");
   // Global search links here with ?q=; follow later links while the page stays mounted.
   const urlQ = params0.get("q");

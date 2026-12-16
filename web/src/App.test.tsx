@@ -217,6 +217,13 @@ describe("systems and inventory (AST, IAM-03)", () => {
     expect(screen.getByText("Sem sistema")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Retirar" })).toBeNull();
   });
+
+  it("opens with the unlinked filter when linked from the overview", async () => {
+    mockFetch({ [`${O}/assets`]: [] });
+    at("/inventory?unlinked=1", "auditor");
+    await waitFor(() => expect(screen.getByText("Nenhum resultado para estes filtros")).toBeTruthy());
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
+  });
 });
 
 describe("policy center (POL, ADR-0013)", () => {

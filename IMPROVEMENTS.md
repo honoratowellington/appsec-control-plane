@@ -29,13 +29,15 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 
 | # | Item | Estado |
 |---|---|---|
-| U1 | Capacidades com nome e descrição traduzidos (antes: id técnico e nota em inglês) | PR aberto |
-| U2 | Visão geral com números reais do inventário, cada um com atalho para onde se age | PR aberto |
-| U3 | Identidade visual: logo (escudo), favicon, elevação dos cartões, destaque do item ativo | PR aberto |
-| U4 | axe também no modo escuro (antes não verificado, ADR-0018) | PR aberto |
-| U5 | Estados vazios com orientação e ação (sistemas, inventário, auditoria) | pronto (próximo PR) |
-| U6 | Avisos de sucesso (toast acessível, `role=status`) após criar/editar | pronto (próximo PR) |
-| U7 | Referências de mercado (padrões de painéis de AppSec) documentadas em `docs/ux/` | a fazer |
+| U1 | Capacidades com nome e descrição traduzidos (antes: id técnico e nota em inglês) | feito |
+| U2 | Visão geral com números reais do inventário, cada um com atalho para onde se age | feito |
+| U3 | Identidade visual: logo (escudo), favicon, elevação dos cartões, destaque do item ativo | feito |
+| U4 | axe também no modo escuro (antes não verificado, ADR-0018) | feito |
+| U5 | Estados vazios com orientação e ação (sistemas, inventário, auditoria) | feito |
+| U6 | Avisos de sucesso (toast acessível, `role=status`) após criar/editar | feito |
+| U7 | Referências de mercado (padrões de painéis de AppSec) documentadas em `docs/ux/` | PR aberto (`docs/ux/referencias.md`) |
+| U8 | “Ativos sem sistema” na Visão geral abre o Inventário já filtrado (`?unlinked=1`) | PR aberto |
+| U9 | Estados vazios também em Auditoria e Políticas; aviso de escopo para Desenvolvedor | a fazer |
 
 ## Feito
 

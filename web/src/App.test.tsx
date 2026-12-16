@@ -658,3 +658,34 @@ describe("toasts (UX feedback)", () => {
     expect(region.textContent).toBe("");
   });
 });
+
+describe("audit trail (readable)", () => {
+  const A = "/api/v1/orgs/00000000-0000-4000-8000-000000000001/audit";
+  const ev = (id: number, action: string, detail: Record<string, unknown> = {}) => ({
+    id, actor: "u1", action, target: null, detail, occurred_at: "2026-12-16T12:00:00Z",
+  });
+
+  it("names actions in plain language and lists details as key/value", async () => {
+    mockFetch({ [A]: [ev(2, "member.role_change", { from: "developer", to: "appsec" }), ev(1, "future.thing")] });
+    at("/audit", "auditor");
+    await waitFor(() => expect(screen.getByText("Papel de membro alterado")).toBeTruthy());
+    expect(screen.getByText("member.role_change")).toBeTruthy();
+    expect(screen.getAllByText("future.thing").length).toBeGreaterThan(0);
+    expect(screen.getByText("appsec")).toBeTruthy();
+    expect(screen.getByText("2 eventos exibidos")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Carregar eventos anteriores" })).toBeNull();
+  });
+
+  it("loads earlier events with the before cursor", async () => {
+    const first = Array.from({ length: 50 }, (_, i) => ev(100 - i, "system.create"));
+    const fetchMock = vi.fn(async (url: string) =>
+      new Response(JSON.stringify(url.includes("before=51") ? [ev(50, "demo.load")] : first), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    at("/audit", "org_admin");
+    const more = await screen.findByRole("button", { name: "Carregar eventos anteriores" });
+    fireEvent.click(more);
+    await waitFor(() => expect(screen.getByText("Dados de exemplo carregados")).toBeTruthy());
+    expect(screen.getByText("51 eventos exibidos")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Carregar eventos anteriores" })).toBeNull();
+  });
+});

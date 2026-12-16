@@ -35,9 +35,10 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | U4 | axe também no modo escuro (antes não verificado, ADR-0018) | feito |
 | U5 | Estados vazios com orientação e ação (sistemas, inventário, auditoria) | feito |
 | U6 | Avisos de sucesso (toast acessível, `role=status`) após criar/editar | feito |
-| U7 | Referências de mercado (padrões de painéis de AppSec) documentadas em `docs/ux/` | PR aberto (`docs/ux/referencias.md`) |
-| U8 | “Ativos sem sistema” na Visão geral abre o Inventário já filtrado (`?unlinked=1`) | PR aberto |
-| U9 | Estados vazios também em Auditoria e Políticas; aviso de escopo para Desenvolvedor | pronto (próximo PR) |
+| U7 | Referências de mercado (padrões de painéis de AppSec) documentadas em `docs/ux/` | feito (`docs/ux/referencias.md`) |
+| U8 | “Ativos sem sistema” na Visão geral abre o Inventário já filtrado (`?unlinked=1`) | feito |
+| U9 | Estados vazios também em Auditoria e Políticas; aviso de escopo para Desenvolvedor | feito |
+| U10 | Primeiros passos destacam a próxima etapa pendente como ação principal | PR aberto |
 
 ## Feito
 

@@ -127,6 +127,17 @@ def test_shared_asset_counted_once(org: tuple[User, str]) -> None:
     assert [a["name"] for a in unlinked] == ["orphan"]
 
 
+def test_filter_unclassified_matches_summary(org: tuple[User, str]) -> None:
+    admin, org_id = org
+    mk_system(admin, org_id, "Full", criticality="high", data_classification="internal")
+    mk_system(admin, org_id, "No data class", criticality="high")
+    mk_system(admin, org_id, "Nothing")
+    names = [s["name"] for s in admin.get(f"/v1/orgs/{org_id}/systems?unclassified=true").json()]
+    assert names == ["No data class", "Nothing"]
+    summary = admin.get(f"/v1/orgs/{org_id}/inventory/summary").json()
+    assert summary["systems_unclassified"] == len(names)
+
+
 def test_stable_identity_and_rename(org: tuple[User, str]) -> None:
     admin, org_id = org
     a = mk_asset(admin, org_id, kind="repository", name="api", external_id="github:acme/api")

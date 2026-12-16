@@ -184,6 +184,15 @@ describe("systems and inventory (AST, IAM-03)", () => {
     expect(screen.getByRole("note").textContent).toBe("Você vê apenas os sistemas atribuídos a você e os ativos vinculados a eles.");
   });
 
+  it("opens systems filtered to unclassified when linked from the overview", async () => {
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
+    at("/systems?unclassified=1", "appsec");
+    await waitFor(() => expect(screen.getByText("Nenhum resultado para estes filtros")).toBeTruthy());
+    expect((screen.getByLabelText("Somente sem classificação") as HTMLInputElement).checked).toBe(true);
+    const calls = (fetch as unknown as { mock: { calls: string[][] } }).mock.calls.map((c) => c[0]);
+    expect(calls.some((u) => u.includes("/systems?") && u.includes("unclassified=true"))).toBe(true);
+  });
+
   it("lets AppSec create systems and shows unique asset counts", async () => {
     mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: { ...summary, assets_unique: 3, assets_shared: 1 } });
     at("/systems", "appsec");
@@ -467,7 +476,7 @@ describe("M4: dialogs, global search, help, getting started", () => {
     expect(within(next).getByRole("link").getAttribute("href")).toBe(
       within(card).getAllByRole("link").find((a) => a.closest("li.gs-step--next"))!.getAttribute("href"));
     const kpis = screen.getByRole("region", { name: "Resumo do inventário" });
-    expect(within(kpis).getByRole("link", { name: /Sistemas sem classificação/ }).getAttribute("href")).toBe("/systems");
+    expect(within(kpis).getByRole("link", { name: /Sistemas sem classificação/ }).getAttribute("href")).toBe("/systems?unclassified=1");
     expect(within(kpis).getByRole("link", { name: /3\s*Ativos únicos/ }).getAttribute("href")).toBe("/inventory");
     cleanup();
     routes({ "GET /api/v1/meta": { version: "x", merge_authorization: "disabled", capabilities: [] } });

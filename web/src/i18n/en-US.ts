@@ -132,6 +132,7 @@ export const enUS: Messages = {
     owner_via_cli_only: "The Owner role is granted or removed only through the command line, with an audit record.",
   },
   common: {
+    dismiss: "Dismiss",
     noResults: "No results for these filters", noResultsBody: "Adjust the search or the filters to see more items.", clearFilters: "Clear filters",
     search: "Search", status: "Status", all: "All", none: "Not set", create: "Create",
     save: "Save", choose: "Select…", breadcrumb: "Breadcrumb",
@@ -156,6 +157,7 @@ export const enUS: Messages = {
     empty: "No systems yet.",
     emptyBody: "Add your first system: a product, service or team you want to protect. Then link repositories and APIs to it.",
     emptyAction: "Add the first system",
+    created: "System “{{name}}” created.",
     emptyDev: "No systems assigned to you. Ask the AppSec team to assign one.",
     name: "Name", description: "Description", criticality: "Business criticality",
     dataClass: "Data classification", assets: "Assets",
@@ -191,6 +193,7 @@ export const enUS: Messages = {
     empty: "No assets found.",
     emptyBody: "Register repositories, applications and APIs. Every asset should belong to at least one system.",
     emptyAction: "Register the first asset",
+    created: "Asset “{{name}}” registered.",
     retire: "Retire",
     retireTitle: "Retire {{name}}?",
     retireBody: "The retirement is recorded in the audit log. It does not mark vulnerabilities as fixed.",

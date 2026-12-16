@@ -130,6 +130,7 @@ export const ptBR = {
     owner_via_cli_only: "O papel Owner só é concedido ou removido pela linha de comando, com registro na auditoria.",
   },
   common: {
+    dismiss: "Fechar aviso",
     noResults: "Nenhum resultado para estes filtros", noResultsBody: "Ajuste a busca ou os filtros para ver mais itens.", clearFilters: "Limpar filtros",
     search: "Buscar", status: "Situação", all: "Todos", none: "Não definido", create: "Criar",
     save: "Salvar", choose: "Selecione…", breadcrumb: "Navegação estrutural",
@@ -154,6 +155,7 @@ export const ptBR = {
     empty: "Nenhum sistema cadastrado.",
     emptyBody: "Cadastre o primeiro sistema: um produto, serviço ou time que você quer proteger. Depois vincule repositórios e APIs a ele.",
     emptyAction: "Cadastrar o primeiro sistema",
+    created: "Sistema “{{name}}” criado.",
     emptyDev: "Nenhum sistema atribuído a você. Peça ao time de AppSec para atribuir.",
     name: "Nome", description: "Descrição", criticality: "Criticidade de negócio",
     dataClass: "Classificação de dados", assets: "Ativos",
@@ -189,6 +191,7 @@ export const ptBR = {
     empty: "Nenhum ativo encontrado.",
     emptyBody: "Registre repositórios, aplicações e APIs. Todo ativo deve pertencer a pelo menos um sistema.",
     emptyAction: "Registrar o primeiro ativo",
+    created: "Ativo “{{name}}” registrado.",
     retire: "Retirar",
     retireTitle: "Retirar {{name}}?",
     retireBody: "A retirada fica registrada na auditoria. Não marca vulnerabilidades como corrigidas.",

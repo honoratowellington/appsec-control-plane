@@ -10,6 +10,7 @@ import { useApi } from "../useApi";
 import { CritBadge, errorText, Forbidden, Stat } from "./common";
 import { LoadState } from "./States";
 import { EmptyState } from "../components/EmptyState";
+import { useToast } from "../components/Toast";
 
 export function Systems() {
   const { t } = useTranslation();
@@ -119,6 +120,7 @@ export function Systems() {
 function CreateSystem({ orgId, onDone }: { orgId: string; onDone: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const toast = useToast();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [criticality, setCrit] = useState<Criticality>("unclassified");
@@ -132,6 +134,7 @@ function CreateSystem({ orgId, onDone }: { orgId: string; onDone: () => void }) 
         name, description, criticality, data_classification: dataClass,
       });
       onDone();
+      toast(t("systems.created", { name: s.name }));
       navigate(`/systems/${s.id}`);
     } catch (err) {
       setMsg(errorText(err));

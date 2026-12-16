@@ -8,6 +8,7 @@ import { useApi } from "../useApi";
 import { errorText, Forbidden } from "./common";
 import { LoadState } from "./States";
 import { EmptyState } from "../components/EmptyState";
+import { useToast } from "../components/Toast";
 
 export function Inventory() {
   const { t } = useTranslation();
@@ -150,6 +151,7 @@ function RetireButton({ orgId, asset, onDone }: { orgId: string; asset: Asset; o
 }
 
 function CreateAsset({ orgId, onDone }: { orgId: string; onDone: () => void }) {
+  const toast = useToast();
   const { t } = useTranslation();
   const [kind, setKind] = useState<AssetKind>("repository");
   const [name, setName] = useState("");
@@ -167,6 +169,7 @@ function CreateAsset({ orgId, onDone }: { orgId: string; onDone: () => void }) {
     try {
       await api("POST", `/v1/orgs/${orgId}/assets`, body);
       onDone();
+      toast(t("inventory.created", { name }));
     } catch (err) {
       setMsg(errorText(err));
     }

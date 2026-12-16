@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Route, Routes } from "react-router-dom";
 import { DialogProvider } from "./components/Dialog";
+import { ToastProvider } from "./components/Toast";
 import { MODULES } from "./modules";
 import { Admin } from "./pages/Admin";
 import { OwnerConsole } from "./owner/OwnerConsole";
@@ -43,6 +44,7 @@ export function App() {
   }
   return (
     <DialogProvider>
+    <ToastProvider>
     <Routes>
       <Route path="/owner/*" element={<OwnerConsole />} />
       <Route element={<AppShell />}>
@@ -58,6 +60,7 @@ export function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </ToastProvider>
     </DialogProvider>
   );
 }

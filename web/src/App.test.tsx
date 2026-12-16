@@ -589,3 +589,20 @@ describe("M5: Owner console and consultant access", () => {
     expect(screen.queryByRole("form", { name: "Conceder acesso a consultor" })).toBeNull();
   });
 });
+
+describe("toasts (UX feedback)", () => {
+  it("announces a success message politely and can be dismissed", async () => {
+    const { ToastProvider, useToast } = await import("./components/Toast");
+    function Saver() {
+      const toast = useToast();
+      return <button type="button" onClick={() => toast("Sistema “Checkout” criado.")}>salvar</button>;
+    }
+    render(<ToastProvider><Saver /></ToastProvider>);
+    const region = document.querySelector(".toast-region")!;
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    fireEvent.click(screen.getByRole("button", { name: "salvar" }));
+    expect(region.textContent).toContain("Sistema “Checkout” criado.");
+    fireEvent.click(screen.getByRole("button", { name: "Fechar aviso" }));
+    expect(region.textContent).toBe("");
+  });
+});

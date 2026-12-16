@@ -711,3 +711,10 @@ describe("audit CSV export", () => {
     expect(row).toBe('"2026-12-16T12:00:00Z","asset.rename","\'@ana","\'=HYPERLINK(""x"")","{""to"":""a\\""b""}"');
   });
 });
+
+describe("page titles (WCAG 2.4.2)", () => {
+  it("names the browser tab after the page heading", async () => {
+    at("/approvals");
+    await waitFor(() => expect(document.title).toBe("Aprovações · AppSec Control Plane"));
+  });
+});

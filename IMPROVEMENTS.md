@@ -43,6 +43,7 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | U13 | Dados de exemplo (fictícios, rotulados “Exemplo ·”) para a POC não começar vazia: só Admin, só org vazia, auditado | feito |
 | U14 | Auditoria legível: ação com nome traduzido, detalhes chave/valor, autor pelo nome do membro, “Carregar eventos anteriores” e exportação CSV (com neutralização de fórmulas) | feito |
 | U15 | Título da aba do navegador segue o h1 de cada página (WCAG 2.4.2) | PR aberto |
+| U16 | Exportar CSV do Inventário (filtros aplicados), helper CSV comum com proteção contra injeção de fórmulas | PR aberto |
 
 ## Feito
 

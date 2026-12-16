@@ -718,3 +718,16 @@ describe("page titles (WCAG 2.4.2)", () => {
     await waitFor(() => expect(document.title).toBe("Aprovações · AppSec Control Plane"));
   });
 });
+
+describe("inventory CSV export", () => {
+  it("lists linked systems and neutralises formulas in asset names", async () => {
+    const { inventoryCsv } = await import("./pages/Inventory");
+    const csv = inventoryCsv([{
+      id: "a1", kind: "repository", provider: "github", external_id: "github:acme/api", name: "-cmd",
+      parent_id: null, path: null, coverage: "not_monitored", status: "active", retired_at: null,
+      retire_reason: null, version: 1, systems: [{ id: "s1", name: "Pagamentos" }, { id: "s2", name: "Loja" }],
+    }]);
+    expect(csv.trim().split("\r\n")[1]).toBe(
+      '"\'-cmd","repository","github","github:acme/api","","Pagamentos; Loja","not_monitored","active"');
+  });
+});

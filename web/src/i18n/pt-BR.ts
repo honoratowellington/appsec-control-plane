@@ -210,7 +210,7 @@ export const ptBR = {
     externalIdHint: "Identificador estável no provedor. Renomear o ativo não muda este valor.",
     parent: "Repositório", path: "Caminho no repositório",
     status: { active: "Ativo", retired: "Retirado" },
-    onlyUnlinked: "Somente sem sistema",
+    onlyUnlinked: "Somente sem sistema", export: "Exportar CSV (ativos exibidos)",
     unlinked: "Sem sistema",
     empty: "Nenhum ativo encontrado.",
     emptyBody: "Registre repositórios, aplicações e APIs. Todo ativo deve pertencer a pelo menos um sistema.",

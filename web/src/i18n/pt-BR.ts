@@ -276,7 +276,7 @@ export const ptBR = {
     mergeNote: "Resultados importados da sua CI servem para priorizar e corrigir. Eles nunca liberam nem bloqueiam merge nesta versão.",
     manageRepos: "Gerenciar repositório",
     openBySeverity: "Vulnerabilidades abertas por severidade",
-    openSeverity: "{{severity}} abertas",
+    openStat: { critical: "Críticas abertas", high: "Altas abertas", medium: "Médias abertas", low: "Baixas abertas", info: "Informativas abertas" },
     severityLabel: "Severidade", categoryLabel: "Tipo", finding: "Vulnerabilidade", location: "Local",
     lastSeen: "Visto por último", firstSeen: "Visto pela primeira vez",
     searchHint: "Regra, título, arquivo ou pacote",

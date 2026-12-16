@@ -719,8 +719,9 @@ describe("code analysis (ADR-0021)", () => {
     expect(await screen.findByRole("link", { name: "Detected a Generic API Key" })).toBeTruthy();
     expect(screen.getByText(/nunca liberam nem bloqueiam merge/)).toBeTruthy();
     expect(screen.getByText("config/settings.py:12")).toBeTruthy();
+    expect(screen.getByText(/loja-web · gitleaks/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Gerenciar repositório" })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: /Crítica abertas/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Críticas abertas/ }));
     await waitFor(() => expect(calls.some((c) => c.path.includes("severity=critical"))).toBe(true));
   });
 

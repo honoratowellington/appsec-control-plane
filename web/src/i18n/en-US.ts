@@ -278,7 +278,7 @@ export const enUS: Messages = {
     mergeNote: "Results imported from your CI are for prioritizing and fixing. They never allow nor block a merge in this version.",
     manageRepos: "Manage repository",
     openBySeverity: "Open vulnerabilities by severity",
-    openSeverity: "{{severity}} open",
+    openStat: { critical: "Critical open", high: "High open", medium: "Medium open", low: "Low open", info: "Info open" },
     severityLabel: "Severity", categoryLabel: "Type", finding: "Vulnerability", location: "Location",
     lastSeen: "Last seen", firstSeen: "First seen",
     searchHint: "Rule, title, file or package",

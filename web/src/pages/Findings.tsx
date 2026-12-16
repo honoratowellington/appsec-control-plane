@@ -76,7 +76,7 @@ export function Findings() {
               className={`stat stat--link${s === "critical" && summary.data.open.critical > 0 ? " stat--attention" : ""}`}
               onClick={() => { setStatus("open"); setSeverity(severity === s ? "" : s); }}>
               <span className="stat__value">{summary.data.open[s] ?? 0}</span>
-              <span className="stat__label">{t("code.openSeverity", { severity: t(`code.severity.${s}`) })}</span>
+              <span className="stat__label">{t(`code.openStat.${s}`)}</span>
             </button>
           ))}
         </section>
@@ -150,7 +150,6 @@ export function FindingTable({ items }: { items: Finding[] }) {
             <th scope="col">{t("code.severityLabel")}</th>
             <th scope="col">{t("code.finding")}</th>
             <th scope="col">{t("code.categoryLabel")}</th>
-            <th scope="col">{t("code.location")}</th>
             <th scope="col">{t("common.status")}</th>
             <th scope="col">{t("code.lastSeen")}</th>
           </tr>
@@ -159,13 +158,14 @@ export function FindingTable({ items }: { items: Finding[] }) {
           {items.map((f) => (
             <tr key={f.id}>
               <td><SevBadge value={f.severity} /></td>
-              <th scope="row">
+              <th scope="row" className="finding-cell">
                 <Link to={`/findings/${f.id}`}>{f.title}</Link>
-                <span className="muted small"> · {f.tool}</span>
+                <span className="finding-cell__where small">
+                  <code className="break">{f.path || f.asset_name}{f.start_line ? `:${f.start_line}` : ""}</code>
+                  <span className="muted"> · {f.asset_name} · {f.tool}</span>
+                </span>
               </th>
               <td>{t(`code.category.${f.category}`)}</td>
-              <td><code className="break">{f.path || f.asset_name}{f.start_line ? `:${f.start_line}` : ""}</code>
-                <span className="muted small"> · {f.asset_name}</span></td>
               <td><FindingStatusBadge value={f.status} /></td>
               <td><time dateTime={f.last_seen_at}>{fmtDate(f.last_seen_at, i18n.language)}</time></td>
             </tr>

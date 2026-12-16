@@ -105,6 +105,7 @@ export const enUS: Messages = {
   audit: {
     intro: "Immutable record of the organization's administrative actions.",
     empty: "No events recorded.",
+    emptyBody: "Actions such as inviting members, adding systems and changing policies appear here automatically, with author and time, and cannot be edited.",
     when: "When", action: "Action", actor: "Actor", detail: "Details",
   },
   errors: {
@@ -158,6 +159,7 @@ export const enUS: Messages = {
     emptyBody: "Add your first system: a product, service or team you want to protect. Then link repositories and APIs to it.",
     emptyAction: "Add the first system",
     created: "System “{{name}}” created.",
+    devScope: "You only see the systems assigned to you and the assets linked to them.",
     emptyDev: "No systems assigned to you. Ask the AppSec team to assign one.",
     name: "Name", description: "Description", criticality: "Business criticality",
     dataClass: "Data classification", assets: "Assets",

@@ -3,6 +3,7 @@ import { CAN, type AuditEvent } from "../api";
 import { useSession } from "../session";
 import { useApi } from "../useApi";
 import { LoadState } from "./States";
+import { EmptyState } from "../components/EmptyState";
 
 export function Audit() {
   const { t, i18n } = useTranslation();
@@ -21,7 +22,7 @@ export function Audit() {
         <section className="card">
           <LoadState load={load} retry={retry} />
           {load.kind === "ready" && (
-            load.data.length === 0 ? <p className="muted">{t("audit.empty")}</p> : (
+            load.data.length === 0 ? <EmptyState title={t("audit.empty")} body={t("audit.emptyBody")} /> : (
               <div className="table-wrap" tabIndex={0} role="region" aria-label={t("modules.audit")}>
                 <table className="table">
                   <thead>

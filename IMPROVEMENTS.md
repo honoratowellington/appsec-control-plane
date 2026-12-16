@@ -37,7 +37,7 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | U6 | Avisos de sucesso (toast acessível, `role=status`) após criar/editar | feito |
 | U7 | Referências de mercado (padrões de painéis de AppSec) documentadas em `docs/ux/` | PR aberto (`docs/ux/referencias.md`) |
 | U8 | “Ativos sem sistema” na Visão geral abre o Inventário já filtrado (`?unlinked=1`) | PR aberto |
-| U9 | Estados vazios também em Auditoria e Políticas; aviso de escopo para Desenvolvedor | a fazer |
+| U9 | Estados vazios também em Auditoria e Políticas; aviso de escopo para Desenvolvedor | pronto (próximo PR) |
 
 ## Feito
 

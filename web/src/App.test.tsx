@@ -181,6 +181,7 @@ describe("systems and inventory (AST, IAM-03)", () => {
     at("/systems", "developer");
     await waitFor(() => expect(screen.getByText(/Nenhum sistema atribuído a você/)).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Novo sistema" })).toBeNull();
+    expect(screen.getByRole("note").textContent).toBe("Você vê apenas os sistemas atribuídos a você e os ativos vinculados a eles.");
   });
 
   it("lets AppSec create systems and shows unique asset counts", async () => {

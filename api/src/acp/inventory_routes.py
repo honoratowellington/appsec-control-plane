@@ -676,4 +676,7 @@ def retire_asset(
     audit.record(
         ctx.db, ctx.org_id, ctx.user_id, "asset.retire", str(asset_id), {"reason": body.reason}
     )
+    from acp.code_routes import disable_for_asset  # code_routes imports this module
+
+    disable_for_asset(ctx, asset_id, body.reason)
     return _get_asset(ctx, asset_id)

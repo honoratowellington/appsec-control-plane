@@ -1,0 +1,65 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "invocations": [{ "executionSuccessful": true, "toolExecutionNotifications": [] }],
+      "tool": {
+        "driver": {
+          "name": "Semgrep OSS",
+          "semanticVersion": "1.150.0",
+          "rules": [
+            {
+              "id": "python.django.security.injection.sql.sql-injection-using-raw",
+              "name": "python.django.security.injection.sql.sql-injection-using-raw",
+              "shortDescription": { "text": "Semgrep Finding: python.django.security.injection.sql.sql-injection-using-raw" },
+              "fullDescription": { "text": "Data from the request reaches a raw SQL query." },
+              "helpUri": "https://semgrep.dev/r/python.django.security.injection.sql.sql-injection-using-raw",
+              "defaultConfiguration": { "level": "error" },
+              "properties": {
+                "precision": "very-high",
+                "tags": ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')", "OWASP-A03:2021 - Injection", "security"]
+              }
+            },
+            {
+              "id": "javascript.browser.security.insecure-document-method",
+              "name": "javascript.browser.security.insecure-document-method",
+              "shortDescription": { "text": "User controlled data in innerHTML" },
+              "helpUri": "https://semgrep.dev/r/javascript.browser.security.insecure-document-method",
+              "defaultConfiguration": { "level": "warning" },
+              "properties": { "tags": ["CWE-79: Improper Neutralization of Input During Web Page Generation", "security"] }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "python.django.security.injection.sql.sql-injection-using-raw",
+          "message": { "text": "User input reaches Model.objects.raw(); use parameters instead." },
+          "fingerprints": { "matchBasedId/v1": "4f1c8c0d0a0f7b6e1d2c3b4a59687766554433221100ffeeddccbbaa99887766_0" },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "app/orders/views.py", "uriBaseId": "%SRCROOT%" },
+                "region": { "startLine": 42, "endLine": 44, "snippet": { "text": "Order.objects.raw(request.GET['q'])" } }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "javascript.browser.security.insecure-document-method",
+          "message": { "text": "innerHTML receives data from the URL." },
+          "fingerprints": { "matchBasedId/v1": "aa11bb22cc33dd44ee55ff6600112233445566778899aabbccddeeff00112233_0" },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "web/src/search.js" },
+                "region": { "startLine": 17 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

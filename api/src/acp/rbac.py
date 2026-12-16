@@ -28,10 +28,19 @@ class Perm(StrEnum):
     ASSET_MANAGE = "asset.manage"
     POLICY_READ = "policy.read"
     POLICY_MANAGE = "policy.manage"
+    FINDING_READ = "finding.read"
+    FINDING_TRIAGE = "finding.triage"
+    CODE_MANAGE = "code.manage"
 
 
-_READ_INVENTORY = {Perm.SYSTEM_READ, Perm.ASSET_READ, Perm.POLICY_READ}
-_MANAGE_INVENTORY = {Perm.SYSTEM_MANAGE, Perm.ASSET_MANAGE, Perm.POLICY_MANAGE}
+_READ_INVENTORY = {Perm.SYSTEM_READ, Perm.ASSET_READ, Perm.POLICY_READ, Perm.FINDING_READ}
+_MANAGE_INVENTORY = {
+    Perm.SYSTEM_MANAGE,
+    Perm.ASSET_MANAGE,
+    Perm.POLICY_MANAGE,
+    Perm.FINDING_TRIAGE,
+    Perm.CODE_MANAGE,
+}
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Perm]] = {
     Role.ORG_ADMIN: frozenset(

@@ -56,9 +56,11 @@ mypy_path = "src"
 "tests/test_incident.py" = ["F811"]
 "tests/test_restore.py" = ["F811", "S106", "S608"]
 "tests/test_auth_purge.py" = ["F811"]
+"tests/test_code.py" = ["F811"]
 # SQL kept readable on one line per statement.
 "migrations/versions/*" = ["E501"]
 # Query fragments are module constants or allowlisted column names; values are always bound.
 "src/acp/inventory_routes.py" = ["S608"]
 "src/acp/org_routes.py" = ["S608"]
 "src/acp/search_routes.py" = ["S608"]
+"src/acp/code_routes.py" = ["S608"]

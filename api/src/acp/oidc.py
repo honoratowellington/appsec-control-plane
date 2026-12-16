@@ -136,6 +136,10 @@ class OidcClient:
         azp = claims.get("azp")
         if azp is not None and azp != self.client_id:
             raise OidcError("azp mismatch")
+        aud = claims["aud"]
+        if isinstance(aud, list) and len(aud) > 1 and azp is None:
+            # OIDC Core 3.1.3.7 (4): a token minted for several audiences must say who it is for.
+            raise OidcError("azp required with multiple audiences")
         email = claims.get("email")
         if not isinstance(email, str) or "@" not in email:
             raise OidcError("email claim required")

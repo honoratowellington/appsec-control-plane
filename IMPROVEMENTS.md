@@ -16,14 +16,14 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | # | Item | Área | Impacto | Esforço | Risco | Estado |
 |---|---|---|---|---|---|---|
 | 1 | HSTS quando servido por HTTPS | segurança (headers) | médio | baixo | baixo | feito |
-| 2 | `/auth/login` sem autenticação grava uma linha em `oidc_login` por chamada e nada apaga as expiradas: crescimento ilimitado da tabela (DoS de armazenamento). Precisa de limpeza (migração + GRANT DELETE + política RLS) e/ou rate limit | segurança (OIDC) | alto | médio | médio (toca RLS/migração) | PR aberto |
-| 3 | Sessões expiradas/revogadas em `user_session` também nunca são removidas | higiene de dados | médio | médio | médio | PR aberto (junto com o 2) |
+| 2 | `/auth/login` sem autenticação grava uma linha em `oidc_login` por chamada e nada apaga as expiradas: crescimento ilimitado da tabela (DoS de armazenamento). Precisa de limpeza (migração + GRANT DELETE + política RLS) e/ou rate limit | segurança (OIDC) | alto | médio | médio (toca RLS/migração) | feito |
+| 3 | Sessões expiradas/revogadas em `user_session` também nunca são removidas | higiene de dados | médio | médio | médio | feito (junto com o 2) |
 | 4 | Cookies com prefixo `__Host-` em HTTPS (`__Host-acp_session`, `__Host-acp_csrf`) impedem sobrescrita por subdomínio | segurança (sessão) | médio | baixo | médio (muda nomes de cookie lidos pela web; ADR-0015) | proposta |
 | 5 | Logout e login não geram evento de auditoria por organização | auditoria | baixo | baixo | baixo | a avaliar |
 | 6 | Medir cobertura (pytest-cov / vitest coverage) na CI para impedir regressão | testes | médio | baixo | baixo (dependência dev nova, leve) | a fazer |
-| 7 | Testes unitários do `OidcClient` sem rede (issuer divergente, `azp`, nonce, alg `none`/HS256, kid desconhecido) | testes (OIDC) | médio | baixo | baixo | a fazer |
+| 7 | Testes unitários do `OidcClient` sem rede (issuer divergente, `azp`, nonce, alg `none`/HS256, kid desconhecido) | testes (OIDC) | médio | baixo | baixo | PR aberto (+ exige `azp` quando há vários `aud`) |
 | 9 | Transação de `org_context` só fazia commit DEPOIS da resposta (escopo padrão "request" do FastAPI para dependências com `yield`): cliente recebia 2xx mesmo se o commit falhasse, e a requisição seguinte podia não ver a linha (404 intermitente no E2E) | bug/consistência | alto | baixo | baixo | feito |
-| 8 | Rate limiting de login (pendente no ADR-0015) | segurança | médio | médio | médio (decisão de infra) | PR aberto (em memória por processo) |
+| 8 | Rate limiting de login (pendente no ADR-0015) | segurança | médio | médio | médio (decisão de infra) | feito (em memória por processo; contadores compartilhados ficam para multi-réplica) |
 
 ### UX / front (prioridade desde 2026-12-15: cliente vai testar)
 
@@ -39,8 +39,8 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | U8 | “Ativos sem sistema” na Visão geral abre o Inventário já filtrado (`?unlinked=1`) | feito |
 | U9 | Estados vazios também em Auditoria e Políticas; aviso de escopo para Desenvolvedor | feito |
 | U10 | Primeiros passos destacam a próxima etapa pendente como ação principal | feito |
-| U11 | “Sistemas sem classificação” abre Sistemas já filtrado (`?unclassified=1`; API ganha filtro opcional `unclassified`) | PR aberto |
-| U13 | Dados de exemplo (fictícios, rotulados “Exemplo ·”) para a POC não começar vazia: só Admin, só org vazia, auditado | PR aberto |
+| U11 | “Sistemas sem classificação” abre Sistemas já filtrado (`?unclassified=1`; API ganha filtro opcional `unclassified`) | feito |
+| U13 | Dados de exemplo (fictícios, rotulados “Exemplo ·”) para a POC não começar vazia: só Admin, só org vazia, auditado | feito |
 
 ## Feito
 

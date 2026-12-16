@@ -25,6 +25,18 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | 9 | Transação de `org_context` só fazia commit DEPOIS da resposta (escopo padrão "request" do FastAPI para dependências com `yield`): cliente recebia 2xx mesmo se o commit falhasse, e a requisição seguinte podia não ver a linha (404 intermitente no E2E) | bug/consistência | alto | baixo | baixo | feito |
 | 8 | Rate limiting de login (pendente no ADR-0015) | segurança | médio | médio | médio (decisão de infra) | proposta |
 
+### UX / front (prioridade desde 2026-12-15: cliente vai testar)
+
+| # | Item | Estado |
+|---|---|---|
+| U1 | Capacidades com nome e descrição traduzidos (antes: id técnico e nota em inglês) | PR aberto |
+| U2 | Visão geral com números reais do inventário, cada um com atalho para onde se age | PR aberto |
+| U3 | Identidade visual: logo (escudo), favicon, elevação dos cartões, destaque do item ativo | PR aberto |
+| U4 | axe também no modo escuro (antes não verificado, ADR-0018) | PR aberto |
+| U5 | Estados vazios com orientação e ação (sistemas, inventário, auditoria) | a fazer |
+| U6 | Avisos de sucesso (toast acessível, `role=status`) após criar/editar | a fazer |
+| U7 | Referências de mercado (padrões de painéis de AppSec) documentadas em `docs/ux/` | a fazer |
+
 ## Feito
 
 - 2026-12-15 — #1 HSTS (`max-age=31536000; includeSubDomains`) só quando `public_url` é HTTPS, com teste.

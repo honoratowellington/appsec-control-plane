@@ -1,0 +1,7 @@
+# Local rehearsal only: certificates from Caddy's internal CA instead of Let's Encrypt.
+{
+	local_certs
+	order rate_limit before basic_auth
+}
+
+import sites.caddy

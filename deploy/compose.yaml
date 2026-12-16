@@ -1,0 +1,158 @@
+# Production stack for one VPS (docs/ops/DEPLOY-VPS.md). Run from the repository root:
+#   docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --build
+# Only Caddy publishes ports (80/443). PostgreSQL, the API and Keycloak stay on the internal
+# network. Memory limits keep the whole stack under ~2.3 GB on a 4 GB host.
+# Image tags pinned; replace with verified digests before distribution (SECURITY.md).
+name: acp
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    <<: *hardening
+    image: postgres:16.16-alpine
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=384MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=60
+    environment:
+      POSTGRES_DB: acp
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${ACP_PG_SUPERUSER_PASSWORD:?run deploy/gen-secrets.sh}
+      # Read only by db-init/10-roles.sh on the first start.
+      ACP_MIGRATOR_DB_PASSWORD: ${ACP_MIGRATOR_DB_PASSWORD:?}
+      ACP_APP_DB_PASSWORD: ${ACP_APP_DB_PASSWORD:?}
+      ACP_KEYCLOAK_DB_PASSWORD: ${ACP_KEYCLOAK_DB_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    shm_size: 128m
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d acp"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    build: ../api
+    image: acp-api:local
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      ACP_MIGRATION_DATABASE_URL: postgresql+psycopg://acp_migrator:${ACP_MIGRATOR_DB_PASSWORD}@db:5432/acp
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+
+  api:
+    <<: *hardening
+    image: acp-api:local
+    command:
+      - uvicorn
+      - acp.main:app
+      - --host=0.0.0.0
+      - --port=8000
+      - --no-server-header
+      - --proxy-headers
+      # Trust X-Forwarded-For only from Caddy (fixed address below): rate limits and logs
+      # then see the real client IP, and nobody can spoof it from outside.
+      - --forwarded-allow-ips=172.30.10.10
+    environment:
+      ACP_ENVIRONMENT: production
+      ACP_DATABASE_URL: postgresql+psycopg://acp_app:${ACP_APP_DB_PASSWORD}@db:5432/acp
+      ACP_ALLOWED_HOSTS: '["${ACP_DOMAIN}"]'
+      ACP_ALLOWED_ORIGINS: '["https://${ACP_DOMAIN}"]'
+      ACP_PUBLIC_URL: https://${ACP_DOMAIN}
+      ACP_OIDC_ISSUER: https://${ACP_AUTH_DOMAIN}/realms/acp
+      ACP_OIDC_CLIENT_ID: acp-api
+      ACP_OIDC_CLIENT_SECRET: ${ACP_OIDC_CLIENT_SECRET:?}
+      ACP_DEFAULT_MFA_REQUIRED: ${ACP_DEFAULT_MFA_REQUIRED:-true}
+      # Per-IP limits in the API (0 disables). Caddy also limits at the edge.
+      ACP_RATE_LIMIT_AUTH_PER_MINUTE: ${ACP_RATE_LIMIT_AUTH_PER_MINUTE:-30}
+      ACP_RATE_LIMIT_API_PER_MINUTE: ${ACP_RATE_LIMIT_API_PER_MINUTE:-600}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; r=urllib.request.Request('http://127.0.0.1:8000/health', headers={'Host': '${ACP_DOMAIN}'}); sys.exit(urllib.request.urlopen(r, timeout=3).status != 200)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  idp:
+    <<: *hardening
+    build:
+      context: ..
+      dockerfile: deploy/keycloak/Dockerfile
+    image: acp-keycloak:local
+    command: ["start", "--optimized", "--import-realm"]
+    environment:
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${ACP_KEYCLOAK_DB_PASSWORD:?}
+      KC_HOSTNAME: https://${ACP_AUTH_DOMAIN}
+      # Admin console only through the SSH tunnel (127.0.0.1:8081 on the VPS).
+      KC_HOSTNAME_ADMIN: http://127.0.0.1:8081
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${ACP_KEYCLOAK_ADMIN_PASSWORD:?}
+      # Heap sized from mem_limit (about 60% of 1 GB).
+      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=20 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30
+      # Placeholders used by keycloak/acp-realm.json on the first import.
+      ACP_DOMAIN: ${ACP_DOMAIN}
+      ACP_OIDC_CLIENT_SECRET: ${ACP_OIDC_CLIENT_SECRET}
+    ports: ["127.0.0.1:8081:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 1g
+
+  caddy:
+    <<: *hardening
+    build:
+      context: ..
+      dockerfile: deploy/caddy/Dockerfile
+    image: acp-caddy:local
+    environment:
+      ACP_DOMAIN: ${ACP_DOMAIN:?}
+      ACP_AUTH_DOMAIN: ${ACP_AUTH_DOMAIN:?}
+      ACP_ACME_EMAIL: ${ACP_ACME_EMAIL:?set ACP_ACME_EMAIL in deploy/.env}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api, idp]
+    mem_limit: 256m
+    networks:
+      default:
+        ipv4_address: 172.30.10.10
+        # The API reaches the IdP by its public name through Caddy (same issuer URL as the
+        # browser), without leaving the host.
+        aliases: ["${ACP_AUTH_DOMAIN}"]
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.10.0/24
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

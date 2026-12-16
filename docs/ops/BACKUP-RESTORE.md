@@ -57,7 +57,7 @@ Para a API, renomeia o banco atual para `acp_before_<data>` (nada é apagado), r
 
 ## O que ainda não existe
 
-- Backup agendado, retenção e cópia fora do site. Hoje o backup é manual.
+- Backup agendado, retenção e cópia fora do site no ambiente local. Na VPS de POC isso existe: `deploy/backup-nightly.sh` e `docs/ops/DEPLOY-VPS.md`, seção 7.
 - RPO e RTO acordados. No exercício local, backup e restore com verificação levaram cerca de 2 a 3 segundos cada, com um banco pequeno. Isso não vale como estimativa para produção.
 - Backup contínuo (WAL/PITR). Um restore volta ao momento do último dump.
-- Backup do Keycloak. Usuários e MFA ficam no IdP; no laboratório o realm é reimportado do arquivo.
+- Backup do Keycloak no ambiente local. Na VPS, o backup noturno inclui o banco do Keycloak.

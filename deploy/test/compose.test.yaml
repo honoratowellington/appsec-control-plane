@@ -1,0 +1,33 @@
+# Local rehearsal of deploy/compose.yaml without public DNS (deploy/test/smoke.sh).
+# Caddy issues certificates from its internal CA and the API trusts that CA. Never on the VPS.
+services:
+  caddy:
+    volumes:
+      - ./test/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on: !reset []
+
+  # Copies Caddy's internal root CA where the API (uid 10001) can read it.
+  ca-export:
+    image: acp-caddy:local
+    user: "0"
+    command:
+      - sh
+      - -c
+      - until [ -f /data/caddy/pki/authorities/local/root.crt ]; do sleep 1; done;
+        cp /data/caddy/pki/authorities/local/root.crt /ca/root.crt && chmod 644 /ca/root.crt
+    volumes:
+      - caddy_data:/data:ro
+      - test_ca:/ca
+    depends_on: [caddy]
+    restart: "no"
+
+  api:
+    environment:
+      SSL_CERT_FILE: /ca/root.crt
+    volumes:
+      - test_ca:/ca:ro
+    depends_on:
+      ca-export: { condition: service_completed_successfully }
+
+volumes:
+  test_ca:

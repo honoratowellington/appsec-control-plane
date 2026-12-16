@@ -13,4 +13,4 @@ O M4 pede busca global com escopo (UX-04), Help Center (DOC-01..04), diálogos a
 - Regiões com rolagem horizontal (tabelas) são focáveis e rotuladas, para leitura por teclado.
 
 ## Consequências
-O IdP simulado aprova qualquer identidade sintética: nunca deve ser empacotado nem exposto. Login real com Keycloak continua sem teste automatizado. Contraste em modo escuro não é verificado pelo axe no CI (só o tema claro é renderizado no Chromium headless padrão).
+O IdP simulado aprova qualquer identidade sintética: nunca deve ser empacotado nem exposto. Login real com Keycloak continua sem teste automatizado. Contraste em modo escuro é verificado pelo axe no CI a 1366 px (`emulateMedia({ colorScheme: "dark" })`).

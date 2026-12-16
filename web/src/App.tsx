@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Route, Routes } from "react-router-dom";
 import { DialogProvider } from "./components/Dialog";
+import { ToastProvider } from "./components/Toast";
 import { MODULES } from "./modules";
 import { Admin } from "./pages/Admin";
 import { OwnerConsole } from "./owner/OwnerConsole";
@@ -13,6 +14,7 @@ import { Invite, stashInviteToken } from "./pages/Invite";
 import { ModulePage } from "./pages/ModulePage";
 import { NotFound } from "./pages/NotFound";
 import { Overview } from "./pages/Overview";
+import { OverviewStats } from "./pages/OverviewStats";
 import { Policies } from "./pages/Policies";
 import { SignIn } from "./pages/SignIn";
 import { SystemDetail } from "./pages/SystemDetail";
@@ -42,11 +44,12 @@ export function App() {
   }
   return (
     <DialogProvider>
+    <ToastProvider>
     <Routes>
       <Route path="/owner/*" element={<OwnerConsole />} />
       <Route element={<AppShell />}>
         <Route path="/consultant" element={<Consultant />} />
-        <Route index element={<Overview extra={<GettingStarted />} />} />
+        <Route index element={<Overview extra={<><OverviewStats /><GettingStarted /></>} />} />
         <Route path="/help/:id" element={<Help />} />
         <Route path="/invite" element={<Invite />} />
         <Route path="/systems/:id" element={<SystemDetail />} />
@@ -57,6 +60,7 @@ export function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </ToastProvider>
     </DialogProvider>
   );
 }

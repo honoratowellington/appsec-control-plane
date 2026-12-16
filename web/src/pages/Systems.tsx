@@ -9,6 +9,8 @@ import { useSession } from "../session";
 import { useApi } from "../useApi";
 import { CritBadge, errorText, Forbidden, Stat } from "./common";
 import { LoadState } from "./States";
+import { EmptyState } from "../components/EmptyState";
+import { useToast } from "../components/Toast";
 
 export function Systems() {
   const { t } = useTranslation();
@@ -69,7 +71,19 @@ export function Systems() {
         </div>
         <LoadState load={load} retry={retry} />
         {load.kind === "ready" && (load.data.length === 0 ? (
-          <p className="muted empty-inline">{t(org.role === "developer" ? "systems.emptyDev" : "systems.empty")}</p>
+          q.trim() || status !== "active" ? (
+            <EmptyState title={t("common.noResults")} body={t("common.noResultsBody")}
+              action={<button type="button" className="button" onClick={() => { setQ(""); setStatus("active"); }}>
+                {t("common.clearFilters")}</button>} />
+          ) : org.role === "developer" ? (
+            <EmptyState title={t("systems.emptyDev")} />
+          ) : (
+            <EmptyState title={t("systems.empty")} body={t("systems.emptyBody")}
+              action={manage && !creating ? (
+                <button type="button" className="button button--primary" onClick={() => setCreating(true)}>
+                  {t("systems.emptyAction")}</button>
+              ) : undefined} />
+          )
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-label={t("modules.systems")}>
             <table className="table">
@@ -106,6 +120,7 @@ export function Systems() {
 function CreateSystem({ orgId, onDone }: { orgId: string; onDone: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const toast = useToast();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [criticality, setCrit] = useState<Criticality>("unclassified");
@@ -119,6 +134,7 @@ function CreateSystem({ orgId, onDone }: { orgId: string; onDone: () => void }) 
         name, description, criticality, data_classification: dataClass,
       });
       onDone();
+      toast(t("systems.created", { name: s.name }));
       navigate(`/systems/${s.id}`);
     } catch (err) {
       setMsg(errorText(err));

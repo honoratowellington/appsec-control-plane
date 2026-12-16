@@ -7,6 +7,8 @@ import { useSession } from "../session";
 import { useApi } from "../useApi";
 import { errorText, Forbidden } from "./common";
 import { LoadState } from "./States";
+import { EmptyState } from "../components/EmptyState";
+import { useToast } from "../components/Toast";
 
 export function Inventory() {
   const { t } = useTranslation();
@@ -70,7 +72,20 @@ export function Inventory() {
             onChange={(e) => setUnlinked(e.target.checked)} /> {t("inventory.onlyUnlinked")}</label>
         </div>
         <LoadState load={load} retry={retry} />
-        {load.kind === "ready" && (load.data.length === 0 ? <p className="muted empty-inline">{t("inventory.empty")}</p> : (
+        {load.kind === "ready" && (load.data.length === 0 ? (
+          q.trim() || kind || status !== "active" || unlinked ? (
+            <EmptyState title={t("common.noResults")} body={t("common.noResultsBody")}
+              action={<button type="button" className="button"
+                onClick={() => { setQ(""); setKind(""); setStatus("active"); setUnlinked(false); }}>
+                {t("common.clearFilters")}</button>} />
+          ) : (
+            <EmptyState title={t("inventory.empty")} body={t("inventory.emptyBody")}
+              action={manage && !creating ? (
+                <button type="button" className="button button--primary" onClick={() => setCreating(true)}>
+                  {t("inventory.emptyAction")}</button>
+              ) : undefined} />
+          )
+        ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-label={t("modules.inventory")}>
             <table className="table">
               <thead>
@@ -136,6 +151,7 @@ function RetireButton({ orgId, asset, onDone }: { orgId: string; asset: Asset; o
 }
 
 function CreateAsset({ orgId, onDone }: { orgId: string; onDone: () => void }) {
+  const toast = useToast();
   const { t } = useTranslation();
   const [kind, setKind] = useState<AssetKind>("repository");
   const [name, setName] = useState("");
@@ -153,6 +169,7 @@ function CreateAsset({ orgId, onDone }: { orgId: string; onDone: () => void }) {
     try {
       await api("POST", `/v1/orgs/${orgId}/assets`, body);
       onDone();
+      toast(t("inventory.created", { name }));
     } catch (err) {
       setMsg(errorText(err));
     }

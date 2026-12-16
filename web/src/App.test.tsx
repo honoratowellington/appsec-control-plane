@@ -94,6 +94,10 @@ describe("overview states (UX-05)", () => {
     expect(screen.getByRole("status").textContent).toBe("Carregando…");
     await waitFor(() => expect(screen.getByText("Desabilitada: nenhuma evidência confiável disponível")).toBeTruthy());
     expect(screen.getByText("Indisponível")).toBeTruthy();
+    // Friendly, translated capability name and note; the technical id stays visible.
+    expect(screen.getByText("Integração com GitHub")).toBeTruthy();
+    expect(screen.getByText("GitHub App previsto para a v0.4.")).toBeTruthy();
+    expect(screen.getByText("scm.github")).toBeTruthy();
   });
 
   it("renders an error state with retry", async () => {
@@ -183,8 +187,15 @@ describe("systems and inventory (AST, IAM-03)", () => {
     mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: { ...summary, assets_unique: 3, assets_shared: 1 } });
     at("/systems", "appsec");
     await waitFor(() => expect(screen.getByText("Ativos únicos")).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "Novo sistema" }));
+    // Empty list explains what a system is and offers the first step.
+    await waitFor(() => expect(screen.getByText("Nenhum sistema cadastrado.")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar o primeiro sistema" }));
     expect(screen.getByLabelText("Criticidade de negócio")).toBeTruthy();
+    // With a filter, the empty state offers to clear it instead.
+    fireEvent.change(screen.getByLabelText("Buscar", { selector: "input" }), { target: { value: "zzz" } });
+    await waitFor(() => expect(screen.getByText("Nenhum resultado para estes filtros")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect((screen.getByLabelText("Buscar", { selector: "input" }) as HTMLInputElement).value).toBe("");
   });
 
   it("denies inventory to billing", () => {
@@ -443,10 +454,17 @@ describe("M4: dialogs, global search, help, getting started", () => {
     const policy = within(card).getByRole("link", { name: "Definir a política da organização" }).closest("li")!;
     expect(within(policy).getByText("Pendente")).toBeTruthy();
     expect(within(card).getByText("v0.4")).toBeTruthy();
+    const kpis = screen.getByRole("region", { name: "Resumo do inventário" });
+    expect(within(kpis).getByRole("link", { name: /Sistemas sem classificação/ }).getAttribute("href")).toBe("/systems");
+    expect(within(kpis).getByRole("link", { name: /3\s*Ativos únicos/ }).getAttribute("href")).toBe("/inventory");
     cleanup();
     routes({ "GET /api/v1/meta": { version: "x", merge_authorization: "disabled", capabilities: [] } });
     at("/", "developer");
     expect(screen.queryByRole("heading", { name: "Primeiros passos" })).toBeNull();
+    cleanup();
+    routes({ "GET /api/v1/meta": { version: "x", merge_authorization: "disabled", capabilities: [] } });
+    at("/", "billing");
+    expect(screen.queryByRole("region", { name: "Resumo do inventário" })).toBeNull();
   });
 });
 
@@ -569,5 +587,22 @@ describe("M5: Owner console and consultant access", () => {
     at("/admin", "auditor");
     expect(await screen.findByRole("heading", { name: "Consultores externos" })).toBeTruthy();
     expect(screen.queryByRole("form", { name: "Conceder acesso a consultor" })).toBeNull();
+  });
+});
+
+describe("toasts (UX feedback)", () => {
+  it("announces a success message politely and can be dismissed", async () => {
+    const { ToastProvider, useToast } = await import("./components/Toast");
+    function Saver() {
+      const toast = useToast();
+      return <button type="button" onClick={() => toast("Sistema “Checkout” criado.")}>salvar</button>;
+    }
+    render(<ToastProvider><Saver /></ToastProvider>);
+    const region = document.querySelector(".toast-region")!;
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    fireEvent.click(screen.getByRole("button", { name: "salvar" }));
+    expect(region.textContent).toContain("Sistema “Checkout” criado.");
+    fireEvent.click(screen.getByRole("button", { name: "Fechar aviso" }));
+    expect(region.textContent).toBe("");
   });
 });

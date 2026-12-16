@@ -187,8 +187,15 @@ describe("systems and inventory (AST, IAM-03)", () => {
     mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: { ...summary, assets_unique: 3, assets_shared: 1 } });
     at("/systems", "appsec");
     await waitFor(() => expect(screen.getByText("Ativos únicos")).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "Novo sistema" }));
+    // Empty list explains what a system is and offers the first step.
+    await waitFor(() => expect(screen.getByText("Nenhum sistema cadastrado.")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar o primeiro sistema" }));
     expect(screen.getByLabelText("Criticidade de negócio")).toBeTruthy();
+    // With a filter, the empty state offers to clear it instead.
+    fireEvent.change(screen.getByLabelText("Buscar", { selector: "input" }), { target: { value: "zzz" } });
+    await waitFor(() => expect(screen.getByText("Nenhum resultado para estes filtros")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect((screen.getByLabelText("Buscar", { selector: "input" }) as HTMLInputElement).value).toBe("");
   });
 
   it("denies inventory to billing", () => {

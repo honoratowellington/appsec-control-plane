@@ -7,6 +7,7 @@ import { useSession } from "../session";
 import { useApi } from "../useApi";
 import { errorText, Forbidden } from "./common";
 import { LoadState } from "./States";
+import { EmptyState } from "../components/EmptyState";
 
 export function Inventory() {
   const { t } = useTranslation();
@@ -70,7 +71,20 @@ export function Inventory() {
             onChange={(e) => setUnlinked(e.target.checked)} /> {t("inventory.onlyUnlinked")}</label>
         </div>
         <LoadState load={load} retry={retry} />
-        {load.kind === "ready" && (load.data.length === 0 ? <p className="muted empty-inline">{t("inventory.empty")}</p> : (
+        {load.kind === "ready" && (load.data.length === 0 ? (
+          q.trim() || kind || status !== "active" || unlinked ? (
+            <EmptyState title={t("common.noResults")} body={t("common.noResultsBody")}
+              action={<button type="button" className="button"
+                onClick={() => { setQ(""); setKind(""); setStatus("active"); setUnlinked(false); }}>
+                {t("common.clearFilters")}</button>} />
+          ) : (
+            <EmptyState title={t("inventory.empty")} body={t("inventory.emptyBody")}
+              action={manage && !creating ? (
+                <button type="button" className="button button--primary" onClick={() => setCreating(true)}>
+                  {t("inventory.emptyAction")}</button>
+              ) : undefined} />
+          )
+        ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-label={t("modules.inventory")}>
             <table className="table">
               <thead>

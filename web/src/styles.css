@@ -286,3 +286,9 @@ textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--border); bo
 .consultant-banner { margin-bottom: var(--gap); }
 @media (max-width: 960px) { .topbar__link { display: none; } }
 @media (min-width: 961px) { .sidenav__owner { display: none; } }
+
+.empty { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 40px 16px; color: var(--text-muted); }
+.empty__icon { color: var(--accent); opacity: 0.8; }
+.empty__title { margin: 4px 0 0; font-weight: 600; color: var(--text); }
+.empty__body { margin: 0; max-width: 52ch; }
+.empty__action { margin-top: 10px; }

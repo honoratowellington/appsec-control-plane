@@ -33,7 +33,7 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | U2 | Visão geral com números reais do inventário, cada um com atalho para onde se age | PR aberto |
 | U3 | Identidade visual: logo (escudo), favicon, elevação dos cartões, destaque do item ativo | PR aberto |
 | U4 | axe também no modo escuro (antes não verificado, ADR-0018) | PR aberto |
-| U5 | Estados vazios com orientação e ação (sistemas, inventário, auditoria) | a fazer |
+| U5 | Estados vazios com orientação e ação (sistemas, inventário, auditoria) | pronto (próximo PR) |
 | U6 | Avisos de sucesso (toast acessível, `role=status`) após criar/editar | a fazer |
 | U7 | Referências de mercado (padrões de painéis de AppSec) documentadas em `docs/ux/` | a fazer |
 

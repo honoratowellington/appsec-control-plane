@@ -107,7 +107,7 @@ export const enUS: Messages = {
     empty: "No events recorded.",
     emptyBody: "Actions such as inviting members, adding systems and changing policies appear here automatically, with author and time, and cannot be edited.",
     when: "When", action: "Action", actor: "Actor", detail: "Details",
-    target: "Target:", loadMore: "Load earlier events", loadingMore: "Loading…",
+    target: "Target:", loadMore: "Load earlier events", export: "Export CSV (events shown)", loadingMore: "Loading…",
     count_one: "{{count}} event shown", count_other: "{{count}} events shown",
     actions: {
       org_create: "Organization created", org_update: "Organization updated",

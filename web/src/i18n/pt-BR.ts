@@ -105,7 +105,7 @@ export const ptBR = {
     empty: "Nenhum evento registrado.",
     emptyBody: "Ações como convidar membros, cadastrar sistemas e alterar políticas aparecem aqui automaticamente, com autor e horário, e não podem ser editadas.",
     when: "Quando", action: "Ação", actor: "Autor", detail: "Detalhes",
-    target: "Alvo:", loadMore: "Carregar eventos anteriores", loadingMore: "Carregando…",
+    target: "Alvo:", loadMore: "Carregar eventos anteriores", export: "Exportar CSV (eventos exibidos)", loadingMore: "Carregando…",
     count_one: "{{count}} evento exibido", count_other: "{{count}} eventos exibidos",
     actions: {
       org_create: "Organização criada", org_update: "Organização atualizada",

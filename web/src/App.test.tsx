@@ -698,3 +698,16 @@ describe("audit trail (readable)", () => {
     expect(screen.queryByRole("button", { name: "Carregar eventos anteriores" })).toBeNull();
   });
 });
+
+describe("audit CSV export", () => {
+  it("quotes cells and neutralises spreadsheet formulas", async () => {
+    const { auditCsv } = await import("./pages/Audit");
+    const csv = auditCsv(
+      [{ id: 1, actor: "u1", action: "asset.rename", target: "=HYPERLINK(\"x\")", detail: { to: "a\"b" }, occurred_at: "2026-12-16T12:00:00Z" }],
+      () => "@ana",
+    );
+    const [head, row] = csv.trim().split("\r\n");
+    expect(head).toBe("occurred_at,action,actor,target,detail");
+    expect(row).toBe('"2026-12-16T12:00:00Z","asset.rename","\'@ana","\'=HYPERLINK(""x"")","{""to"":""a\\""b""}"');
+  });
+});

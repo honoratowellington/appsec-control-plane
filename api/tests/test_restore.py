@@ -5,6 +5,7 @@ skipped, unless ACP_REQUIRE_PG_TOOLS=1 (set in CI) makes it fail instead.
 """
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -20,27 +21,40 @@ pytestmark = pytest.mark.db
 TARGET = "acp_restore_test"
 
 
-def _tools() -> tuple[str, str]:
+def _unusable(reason: str) -> None:
+    if os.environ.get("ACP_REQUIRE_PG_TOOLS") == "1":
+        pytest.fail(reason)
+    pytest.skip(reason)
+
+
+def _tools(server_major: int) -> tuple[str, str]:
     dump, restore = shutil.which("pg_dump"), shutil.which("pg_restore")
     if not dump or not restore:
-        if os.environ.get("ACP_REQUIRE_PG_TOOLS") == "1":
-            pytest.fail("pg_dump/pg_restore not found")
-        pytest.skip("pg_dump/pg_restore not installed")
+        _unusable("pg_dump/pg_restore not installed")
+    assert dump and restore
+    out = subprocess.run([restore, "--version"], capture_output=True, text=True, check=True)  # noqa: S603
+    major = int(re.search(r"(\d+)\.", out.stdout).group(1))  # type: ignore[union-attr]
+    # A newer pg_dump writes settings an older server rejects (e.g. transaction_timeout on 16).
+    if major != server_major:
+        _unusable(
+            f"pg_restore {major} does not match server {server_major}; use the server's tools"
+        )
     return dump, restore
 
 
 def test_restore_into_separate_database(org: tuple[User, str], tmp_path: Path) -> None:
-    dump_bin, restore_bin = _tools()
     admin, org_id = org
     sys_id = admin.post(f"/v1/orgs/{org_id}/systems", {"name": "Restore drill"}).json()["id"]
     assert ADMIN_URL
     base = make_url(ADMIN_URL).set(drivername="postgresql")
     src = base.set(database="acp_test").render_as_string(hide_password=False)
     dst = base.set(database=TARGET)
+    sa_admin = create_engine(ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with sa_admin.connect() as c:
+        server_major = int(c.execute(text("SHOW server_version_num")).scalar_one()) // 10000
+    dump_bin, restore_bin = _tools(server_major)
     dump_file = tmp_path / "acp.dump"
     subprocess.run([dump_bin, "-Fc", "-f", str(dump_file), "-d", src], check=True)  # noqa: S603
-
-    sa_admin = create_engine(ADMIN_URL, isolation_level="AUTOCOMMIT")
     with sa_admin.connect() as c:
         c.execute(text(f"DROP DATABASE IF EXISTS {TARGET} WITH (FORCE)"))
         c.execute(text(f"CREATE DATABASE {TARGET} OWNER acp_migrator"))

@@ -163,9 +163,11 @@ test("code analysis: connect one repository, CI sends SARIF, triage, limit of on
   await expect(admin.getByText("0 de 1 em uso")).toBeVisible();
   await admin.getByRole("combobox", { name: "Repositório" }).selectOption({ label: "loja-web" });
   await admin.getByRole("button", { name: "Conectar e gerar token" }).click();
-  const token = (await admin.getByLabel("Token de envio").textContent())!;
+  // The repository card below also has a (collapsed) copy of the workflow: look inside the token card.
+  const issued = admin.getByRole("region", { name: /loja-web conectado/ });
+  const token = (await issued.getByLabel("Token de envio").textContent())!;
   expect(token).toMatch(/^acp_ing_/);
-  await expect(admin.getByLabel("Workflow do GitHub Actions")).toContainText("secrets.ACP_INGEST_TOKEN");
+  await expect(issued.getByLabel("Workflow do GitHub Actions")).toContainText("secrets.ACP_INGEST_TOKEN");
   await admin.getByRole("button", { name: "Já guardei o token" }).click();
   await expect(admin.getByText("1 de 1 em uso")).toBeVisible();
   await expect(admin.getByText(/Limite de repositórios atingido/)).toBeVisible();

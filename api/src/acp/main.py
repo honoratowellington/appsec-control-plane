@@ -11,6 +11,7 @@ from acp import (
     __version__,
     auth_routes,
     consultant_routes,
+    demo_routes,
     inventory_routes,
     org_routes,
     platform_routes,
@@ -20,6 +21,7 @@ from acp import (
 from acp.config import Settings, get_settings
 from acp.db import make_engine
 from acp.oidc import OidcClient
+from acp.rate_limit import RateLimitMiddleware
 from acp.security_headers import SecurityHeadersMiddleware
 
 IntegrationState = Literal[
@@ -74,6 +76,13 @@ def create_app(
         openapi_url="/openapi.json" if docs else None,
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+    if settings.rate_limit_auth_per_minute > 0 and settings.rate_limit_api_per_minute > 0:
+        app.add_middleware(
+            RateLimitMiddleware,
+            auth_per_minute=settings.rate_limit_auth_per_minute,
+            api_per_minute=settings.rate_limit_api_per_minute,
+        )
+    # Outermost: headers also apply to 429 and other early responses.
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.cookie_secure)
     app.state.settings = settings
     app.state.engine = engine or make_engine(settings.database_url)
@@ -86,6 +95,7 @@ def create_app(
     app.include_router(auth_routes.router)
     app.include_router(org_routes.router)
     app.include_router(inventory_routes.router)
+    app.include_router(demo_routes.router)
     app.include_router(policy_routes.router)
     app.include_router(search_routes.router)
     app.include_router(consultant_routes.router)

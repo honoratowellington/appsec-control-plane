@@ -193,6 +193,23 @@ describe("systems and inventory (AST, IAM-03)", () => {
     expect(calls.some((u) => u.includes("/systems?") && u.includes("unclassified=true"))).toBe(true);
   });
 
+  it("offers labelled example data only to admins of an empty organization", async () => {
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
+    at("/systems", "org_admin");
+    expect(await screen.findByRole("button", { name: "Carregar dados de exemplo" })).toBeTruthy();
+    cleanup();
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
+    at("/systems", "appsec");
+    await waitFor(() => expect(screen.getByText("Nenhum sistema cadastrado.")).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Carregar dados de exemplo" })).toBeNull();
+  });
+
+  it("opens the create form directly from a search quick action", async () => {
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
+    at("/systems?new=1", "appsec");
+    expect(screen.getByLabelText("Criticidade de negócio")).toBeTruthy();
+  });
+
   it("lets AppSec create systems and shows unique asset counts", async () => {
     mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: { ...summary, assets_unique: 3, assets_shared: 1 } });
     at("/systems", "appsec");
@@ -425,6 +442,20 @@ describe("M4: dialogs, global search, help, getting started", () => {
     expect(calls.filter((c) => c.path.includes("/search")).length).toBe(1); // debounced
     fireEvent.keyDown(box, { key: "Enter" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("offers quick actions only to roles that can manage inventory", () => {
+    routes({});
+    at("/help", "appsec");
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    fireEvent.change(screen.getByRole("combobox", { name: "Busca global" }), { target: { value: "novo" } });
+    expect(screen.getByRole("option", { name: "Novo sistema" })).toBeTruthy();
+    cleanup();
+    routes({});
+    at("/help", "auditor");
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    fireEvent.change(screen.getByRole("combobox", { name: "Busca global" }), { target: { value: "novo" } });
+    expect(screen.queryByRole("option", { name: "Novo sistema" })).toBeNull();
   });
 
   it("searches only pages for billing, without calling the API", async () => {

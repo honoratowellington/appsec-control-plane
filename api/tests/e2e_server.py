@@ -62,6 +62,9 @@ def build() -> Any:
         oidc_client_id=CLIENT_ID,
         oidc_client_secret=CLIENT_SECRET,
         database_url=urls["app"].render_as_string(False),
+        # Limiter stays on, sized for one browser test run from 127.0.0.1.
+        rate_limit_auth_per_minute=300,
+        rate_limit_api_per_minute=6000,
     )
     oidc = OidcClient(
         ISSUER,

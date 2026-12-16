@@ -743,8 +743,9 @@ def disable_repository(
 @router.post("/code/repositories/{repo_id}/scans", response_model=IngestResult, status_code=201)
 def upload_scan(
     repo_id: uuid.UUID,
-    report: Annotated[Any, Depends(read_report)],
+    # Authorization first: the body is read only for an allowed caller.
     ctx: Annotated[OrgContext, Depends(require(Perm.CODE_MANAGE))],
+    report: Annotated[Any, Depends(read_report)],
     commit: Annotated[str | None, Query(max_length=64)] = None,
 ) -> IngestResult:
     """Manual SARIF upload from the browser (no CI needed for a first look)."""

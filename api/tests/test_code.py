@@ -379,3 +379,17 @@ def test_other_organizations_see_nothing(
     with scoped_session(pg["app"]) as s:
         for table in ("finding", "scan", "ingest_token", "org_entitlement"):
             assert s.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0, table  # noqa: S608
+
+
+def test_upload_body_is_not_read_before_authorization(
+    app: FastAPI, enabled: tuple[User, str, dict[str, Any]], user: Callable[..., User]
+) -> None:
+    admin, org_id, repo = enabled
+    auditor = user()
+    join(admin, org_id, auditor, "auditor")
+    r = auditor.c.post(
+        f"/v1/orgs/{org_id}/code/repositories/{repo['id']}/scans",
+        content=b"{not json",
+        headers=auditor.headers(),
+    )
+    assert r.status_code == 403  # not 422: the body was never parsed

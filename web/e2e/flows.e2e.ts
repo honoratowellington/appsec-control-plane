@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { call, createOrg, identity, signIn } from "./helpers";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { BASE, call, createOrg, identity, signIn } from "./helpers";
+
+const FIXTURES = join(process.cwd(), "..", "api", "tests", "fixtures", "sarif");
 
 test.describe.configure({ mode: "serial" });
 
@@ -10,7 +14,7 @@ test("admin sets up an org; developer sees only assigned scope (IAM, AST, POL, U
   const orgId = await createOrg(admin, "Org Sintética E2E");
 
   // Getting started reflects real state
-  await expect(admin.getByText("1 de 6 concluídos")).toBeVisible();
+  await expect(admin.getByText("1 de 7 concluídos")).toBeVisible();
 
   // Invite a developer through the UI; accept through the link
   await admin.goto("/admin");
@@ -144,4 +148,57 @@ test("owner console stays out of tenant data; consultant access is granted, audi
   await expect(row.getByText("Revogado")).toBeVisible();
   const gone = await consult.request.get(`/api/v1/orgs/${orgId}/systems`);
   expect(gone.status()).toBe(404);
+});
+
+test("code analysis: connect one repository, CI sends SARIF, triage, limit of one (ADR-0021)", async ({ browser }) => {
+  const admin = await signIn(browser, identity("code"));
+  const orgId = await createOrg(admin, "Org Sintética Código");
+  const sys = await call(admin, "POST", `/v1/orgs/${orgId}/systems`, { name: "Loja" });
+  const repo = await call(admin, "POST", `/v1/orgs/${orgId}/assets`, { kind: "repository", name: "loja-web", external_id: "github:acme/loja-web" });
+  await call(admin, "PUT", `/v1/orgs/${orgId}/systems/${sys.id}/assets/${repo.id}`);
+  await call(admin, "POST", `/v1/orgs/${orgId}/assets`, { kind: "repository", name: "outro-repo", external_id: "github:acme/outro" });
+
+  // Connect through the UI: the token shows once with the workflow to copy
+  await admin.goto("/scans");
+  await expect(admin.getByText("0 de 1 em uso")).toBeVisible();
+  await admin.getByRole("combobox", { name: "Repositório" }).selectOption({ label: "loja-web" });
+  await admin.getByRole("button", { name: "Conectar e gerar token" }).click();
+  const token = (await admin.getByLabel("Token de envio").textContent())!;
+  expect(token).toMatch(/^acp_ing_/);
+  await expect(admin.getByLabel("Workflow do GitHub Actions")).toContainText("secrets.ACP_INGEST_TOKEN");
+  await admin.getByRole("button", { name: "Já guardei o token" }).click();
+  await expect(admin.getByText("1 de 1 em uso")).toBeVisible();
+  await expect(admin.getByText(/Limite de repositórios atingido/)).toBeVisible();
+
+  // The customer's CI: bearer token only, no cookies
+  const ci = await browser.newContext();
+  for (const tool of ["semgrep", "gitleaks", "trivy"]) {
+    const r = await ci.request.post(`${BASE}/api/v1/ingest/sarif?ref=main&commit=${"a".repeat(40)}`, {
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/sarif+json" },
+      data: readFileSync(join(FIXTURES, `${tool}.sarif`), "utf8"),
+    });
+    expect(r.status(), await r.text()).toBe(201);
+  }
+  await ci.close();
+
+  // Findings sorted by severity; open one and mark it as false positive with a reason
+  await admin.goto("/findings");
+  await expect(admin.getByText("5 vulnerabilidades.")).toBeVisible();
+  await admin.getByRole("link", { name: /Generic API Key/ }).click();
+  await expect(admin.getByText(/Revogue e troque a credencial/)).toBeVisible();
+  await admin.getByRole("button", { name: "Falso positivo" }).click();
+  await admin.getByRole("dialog").getByRole("textbox").fill("Chave de teste, sem acesso real");
+  await admin.getByRole("dialog").getByRole("button", { name: "Falso positivo" }).click();
+  await expect(admin.getByText(/Falso positivo por/)).toBeVisible();
+  await admin.goto("/findings");
+  await expect(admin.getByText("4 vulnerabilidades.")).toBeVisible();
+
+  // The system page shows its repository's open findings; the audit records ingestion and triage
+  await admin.goto(`/systems/${sys.id}`);
+  await expect(admin.getByRole("heading", { name: "Vulnerabilidades abertas" })).toBeVisible();
+  const audit = await call(admin, "GET", `/v1/orgs/${orgId}/audit`);
+  const actions = audit.map((e: { action: string }) => e.action);
+  expect(actions).toContain("code.scan_ingest");
+  expect(actions).toContain("finding.triage");
+  expect(actions).toContain("code.repository_enable");
 });

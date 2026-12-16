@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { call, createOrg, identity, noHorizontalOverflow, signIn } from "./helpers";
 
 /** WCAG 2.1 A/AA checks with axe, plus layout overflow, on every page of the slice. */
@@ -22,8 +24,14 @@ test("pages pass axe and fit the viewport", async ({ browser }, info) => {
   const sys = await call(page, "POST", `/v1/orgs/${orgId}/systems`, { name: "Checkout", criticality: "high", data_classification: "confidential" });
   const repo = await call(page, "POST", `/v1/orgs/${orgId}/assets`, { kind: "repository", name: "checkout-web", external_id: "github:acme/checkout-web" });
   await call(page, "PUT", `/v1/orgs/${orgId}/systems/${sys.id}/assets/${repo.id}`);
+  const code = await call(page, "POST", `/v1/orgs/${orgId}/code/repositories`, { asset_id: repo.id });
+  for (const tool of ["semgrep", "gitleaks", "trivy"]) {
+    await call(page, "POST", `/v1/orgs/${orgId}/code/repositories/${code.id}/scans`,
+      JSON.parse(readFileSync(join(process.cwd(), "..", "api", "tests", "fixtures", "sarif", `${tool}.sarif`), "utf8")));
+  }
+  const findings = await call(page, "GET", `/v1/orgs/${orgId}/findings`);
   for (const path of ["/", "/systems", `/systems/${sys.id}`, "/inventory", "/policies", `/policies?system=${sys.id}`,
-    "/audit", "/admin", "/help", "/help/roles", "/findings"]) {
+    "/audit", "/admin", "/help", "/help/roles", "/findings", `/findings/${findings.items[0].id}`, "/scans"]) {
     await page.goto(path);
     await audit(page, path);
   }

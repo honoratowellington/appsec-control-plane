@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import {
   api, CAN, CRITICALITIES, DATA_CLASSES, type Asset, type Member, type OwnerEvent,
-  type SystemDetail as Detail,
+  type FindingPage, type SystemDetail as Detail,
 } from "../api";
 import { useSession } from "../session";
 import { useApi } from "../useApi";
-import { CritBadge, errorText, Forbidden } from "./common";
+import { CritBadge, errorText, Forbidden, SevBadge } from "./common";
 import { EffectivePolicyCard } from "./Policies";
 import { LoadState } from "./States";
 
@@ -58,6 +58,7 @@ function SystemView({ s, orgId, manage, reload }: { s: Detail; orgId: string; ma
       <div className="grid grid--2">
         {manage ? <EditSystem s={s} orgId={orgId} reload={reload} /> : <ReadSystem s={s} />}
         <EffectivePolicyCard orgId={orgId} systemId={s.id} withLink />
+        <SystemFindings systemId={s.id} orgId={orgId} />
         <LinkedAssets s={s} orgId={orgId} manage={manage} reload={reload} />
         <Assignees s={s} orgId={orgId} manage={manage} reload={reload} />
         <section className="card" aria-labelledby="hist-h">
@@ -268,5 +269,28 @@ function Decommission({ s, orgId, reload }: { s: Detail; orgId: string; reload: 
       {msg && <p role="alert" className="state state--error">{msg}</p>}
       <button type="submit" className="button--danger" disabled={reason.trim().length < 10}>{t("systems.decommission")}</button>
     </form>
+  );
+}
+
+/** Open vulnerabilities of the repositories linked to this system (ADR-0021). */
+function SystemFindings({ systemId, orgId }: { systemId: string; orgId: string }) {
+  const { t } = useTranslation();
+  const [load] = useApi<FindingPage>(`/v1/orgs/${orgId}/findings?system_id=${systemId}&limit=5`);
+  if (load.kind !== "ready") return null;
+  return (
+    <section className="card" aria-labelledby="sf-h">
+      <h2 id="sf-h">{t("code.systemCard")}</h2>
+      {load.data.total === 0 ? <p className="muted">{t("code.systemCardEmpty")}</p> : (
+        <>
+          <p className="small muted">{t("code.systemCardBody")} {t("code.count", { count: load.data.total })}</p>
+          <ul className="list">
+            {load.data.items.map((f) => (
+              <li key={f.id}><SevBadge value={f.severity} /> <Link to={`/findings/${f.id}`}>{f.title}</Link></li>
+            ))}
+          </ul>
+          <p><Link to={`/findings?system=${systemId}`}>{t("code.seeAll")}</Link></p>
+        </>
+      )}
+    </section>
   );
 }

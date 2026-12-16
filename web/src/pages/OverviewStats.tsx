@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { CAN, type InventorySummary } from "../api";
+import { CAN, type CodeSummary, type InventorySummary } from "../api";
 import { useSession } from "../session";
 import { useApi } from "../useApi";
 
@@ -10,6 +10,7 @@ export function OverviewStats() {
   const { org } = useSession();
   const allowed = !!org && CAN.readInventory(org.role);
   const [summary] = useApi<InventorySummary>(allowed ? `/v1/orgs/${org!.id}/inventory/summary` : null);
+  const [code] = useApi<CodeSummary>(allowed ? `/v1/orgs/${org!.id}/code/summary` : null);
   if (!allowed || summary.kind !== "ready") return null;
   const d = summary.data;
   const tiles: { label: string; value: number; to: string; tone?: "attention" }[] = [
@@ -26,6 +27,17 @@ export function OverviewStats() {
       tone: d.assets_unlinked > 0 ? "attention" : undefined,
     },
   ];
+  if (code.kind === "ready" && code.data.repositories_active > 0) {
+    const open = Object.values(code.data.open).reduce((a, b) => a + b, 0);
+    tiles.unshift(
+      {
+        label: t("code.kpiCritical"), value: code.data.open.critical,
+        to: code.data.open.critical > 0 ? "/findings?severity=critical" : "/findings",
+        tone: code.data.open.critical > 0 ? "attention" : undefined,
+      },
+      { label: t("code.kpiOpen"), value: open, to: "/findings" },
+    );
+  }
   return (
     <section className="stats stats--links" aria-label={t("overview.kpi.label")}>
       {tiles.map((k) => (

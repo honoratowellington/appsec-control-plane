@@ -12,9 +12,9 @@ import httpx2
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fake_idp import CLIENT_ID, CLIENT_SECRET, ISSUER, FakeIdp
 
 from acp.oidc import OidcClient, OidcError, pkce_pair
-from tests.fake_idp import CLIENT_ID, CLIENT_SECRET, ISSUER, FakeIdp
 
 NONCE = "n-123"
 

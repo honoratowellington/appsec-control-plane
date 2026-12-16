@@ -107,6 +107,7 @@ export const ptBR = {
     when: "Quando", action: "Ação", actor: "Autor", detail: "Detalhes",
   },
   errors: {
+    rate_limited: "Muitas tentativas em pouco tempo. Aguarde um minuto e tente de novo.",
     invalid_rules: "A política tem regras inválidas. Revise severidades e branches.",
     high_only_requires_confirmation: "Confirme que \"Somente High\" deixa Critical de fora.",
     enforcement_unavailable: "Bloqueio ainda não está disponível. Use o modo monitor.",

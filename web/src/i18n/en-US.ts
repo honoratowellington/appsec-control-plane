@@ -109,6 +109,7 @@ export const enUS: Messages = {
     when: "When", action: "Action", actor: "Actor", detail: "Details",
   },
   errors: {
+    rate_limited: "Too many attempts in a short time. Wait a minute and try again.",
     invalid_rules: "The policy has invalid rules. Check severities and branches.",
     high_only_requires_confirmation: "Confirm that \"High only\" leaves Critical out.",
     enforcement_unavailable: "Blocking is not available yet. Use monitor mode.",

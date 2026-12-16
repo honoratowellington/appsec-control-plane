@@ -12,6 +12,8 @@ from pgsetup import prepare_database
 from sqlalchemy import Engine, create_engine
 
 ADMIN_URL = os.environ.get("ACP_TEST_ADMIN_URL")
+# Every TestClient shares one client address; the limiter has its own tests (test_rate_limit).
+os.environ.setdefault("ACP_RATE_LIMIT_AUTH_PER_MINUTE", "0")
 
 
 @pytest.fixture(scope="session")

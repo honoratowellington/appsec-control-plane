@@ -10,4 +10,4 @@
 - Convites: token aleatório exibido uma vez, guardado como hash, uso único, 7 dias, vinculado ao e-mail **verificado** do convidado; o token viaja no fragmento da URL para não aparecer em logs.
 
 ## Consequências
-Revogar membership corta o acesso na próxima requisição. Sessões não são invalidadas ao remover alguém de uma organização (a pessoa pode pertencer a outras). Pendentes: rate limiting de login, MFA step-up para ações sensíveis, envio de convite por e-mail, desativação global de conta pela plataforma.
+Revogar membership corta o acesso na próxima requisição. Sessões não são invalidadas ao remover alguém de uma organização (a pessoa pode pertencer a outras). Rate limiting por IP em memória desde 2026-12-16 (`acp/rate_limit.py`: 30/min em login, callback e aceite de convite; 600/min no restante; exige `--proxy-headers` atrás de proxy). Pendentes: contadores compartilhados para várias réplicas, MFA step-up para ações sensíveis, envio de convite por e-mail, desativação global de conta pela plataforma.

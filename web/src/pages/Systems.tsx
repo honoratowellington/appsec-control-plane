@@ -52,6 +52,8 @@ export function Systems() {
         </section>
       )}
 
+      {org.role === "developer" && <p className="callout" role="note">{t("systems.devScope")}</p>}
+
       {creating && <CreateSystem orgId={org.id} onDone={() => { setCreating(false); retry(); }} />}
 
       <section className="card">

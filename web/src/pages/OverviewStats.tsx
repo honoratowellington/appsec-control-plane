@@ -20,7 +20,8 @@ export function OverviewStats() {
     },
     { label: t("overview.kpi.assets"), value: d.assets_unique, to: "/inventory" },
     {
-      label: t("overview.kpi.unlinked"), value: d.assets_unlinked, to: "/inventory",
+      label: t("overview.kpi.unlinked"), value: d.assets_unlinked,
+      to: d.assets_unlinked > 0 ? "/inventory?unlinked=1" : "/inventory",
       tone: d.assets_unlinked > 0 ? "attention" : undefined,
     },
   ];

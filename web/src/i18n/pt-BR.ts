@@ -103,6 +103,7 @@ export const ptBR = {
   audit: {
     intro: "Registro imutável das ações administrativas da organização.",
     empty: "Nenhum evento registrado.",
+    emptyBody: "Ações como convidar membros, cadastrar sistemas e alterar políticas aparecem aqui automaticamente, com autor e horário, e não podem ser editadas.",
     when: "Quando", action: "Ação", actor: "Autor", detail: "Detalhes",
   },
   errors: {
@@ -156,6 +157,7 @@ export const ptBR = {
     emptyBody: "Cadastre o primeiro sistema: um produto, serviço ou time que você quer proteger. Depois vincule repositórios e APIs a ele.",
     emptyAction: "Cadastrar o primeiro sistema",
     created: "Sistema “{{name}}” criado.",
+    devScope: "Você vê apenas os sistemas atribuídos a você e os ativos vinculados a eles.",
     emptyDev: "Nenhum sistema atribuído a você. Peça ao time de AppSec para atribuir.",
     name: "Nome", description: "Descrição", criticality: "Criticidade de negócio",
     dataClass: "Classificação de dados", assets: "Ativos",

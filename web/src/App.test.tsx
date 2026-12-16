@@ -666,9 +666,16 @@ describe("audit trail (readable)", () => {
   });
 
   it("names actions in plain language and lists details as key/value", async () => {
-    mockFetch({ [A]: [ev(2, "member.role_change", { from: "developer", to: "appsec" }), ev(1, "future.thing")] });
+    mockFetch({
+      [A]: [ev(2, "member.role_change", { from: "developer", to: "appsec" }), { ...ev(1, "future.thing"), actor: "cli" }],
+      "/api/v1/orgs/00000000-0000-4000-8000-000000000001/members": [
+        { user_id: "u1", email: "ana@example.com", display_name: "Ana", role: "org_admin", status: "active", version: 1 },
+      ],
+    });
     at("/audit", "auditor");
     await waitFor(() => expect(screen.getByText("Papel de membro alterado")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Ana")).toBeTruthy());
+    expect(screen.getByText("cli")).toBeTruthy();
     expect(screen.getByText("member.role_change")).toBeTruthy();
     expect(screen.getAllByText("future.thing").length).toBeGreaterThan(0);
     expect(screen.getByText("appsec")).toBeTruthy();
@@ -679,7 +686,9 @@ describe("audit trail (readable)", () => {
   it("loads earlier events with the before cursor", async () => {
     const first = Array.from({ length: 50 }, (_, i) => ev(100 - i, "system.create"));
     const fetchMock = vi.fn(async (url: string) =>
-      new Response(JSON.stringify(url.includes("before=51") ? [ev(50, "demo.load")] : first), { status: 200 }));
+      new Response(JSON.stringify(
+        url.includes("/members") ? [] : url.includes("before=51") ? [ev(50, "demo.load")] : first,
+      ), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     at("/audit", "org_admin");
     const more = await screen.findByRole("button", { name: "Carregar eventos anteriores" });

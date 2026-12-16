@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { api, CAN, type AuditEvent } from "../api";
+import { api, CAN, type AuditEvent, type Member } from "../api";
 import { useSession } from "../session";
 import { useApi } from "../useApi";
 import { LoadState } from "./States";
@@ -39,6 +39,11 @@ export function Audit() {
   const allowed = !!org && CAN.readAudit(org.role);
   const base = allowed ? `/v1/orgs/${org.id}/audit` : null;
   const [load, retry] = useApi<AuditEvent[]>(base ? `${base}?limit=${PAGE}` : null);
+  // Members name the actors; consultants, support staff and the CLI are not members and keep their id.
+  const [members] = useApi<Member[]>(allowed ? `/v1/orgs/${org.id}/members` : null);
+  const names = new Map(
+    members.kind === "ready" ? members.data.map((m) => [m.user_id, m.display_name || m.email] as const) : [],
+  );
   const [older, setOlder] = useState<AuditEvent[]>([]);
   const [more, setMore] = useState<"idle" | "loading" | "done" | "error">("idle");
   useEffect(() => {
@@ -96,7 +101,11 @@ export function Audit() {
                             {label(e.action)}
                             <br /><code className="muted">{e.action}</code>
                           </th>
-                          <td><code className="break">{e.actor}</code></td>
+                          <td>
+                            {names.has(e.actor)
+                              ? <span title={e.actor}>{names.get(e.actor)}</span>
+                              : <code className="break">{e.actor}</code>}
+                          </td>
                           <td>
                             {e.target && <div><span className="muted">{t("audit.target")}</span> <code className="break">{e.target}</code></div>}
                             <Detail detail={e.detail} />

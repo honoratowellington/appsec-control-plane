@@ -26,6 +26,8 @@ jobs:
         working-directory: api
     env:
       ACP_TEST_ADMIN_URL: postgresql+psycopg://postgres:ci-only@127.0.0.1:5432/postgres
+      # The restore test (SEC-05) must run in CI, not be skipped.
+      ACP_REQUIRE_PG_TOOLS: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,6 +73,8 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
     env:
       ACP_TEST_ADMIN_URL: postgresql+psycopg://postgres:ci-only@127.0.0.1:5432/postgres
+      # The restore test (SEC-05) must run in CI, not be skipped.
+      ACP_REQUIRE_PG_TOOLS: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

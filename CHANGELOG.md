@@ -2,6 +2,14 @@
 
 ## [Unreleased] v0.3 Customer Foundation
 
+### M6 Fechamento (2026-12-16)
+- Backup e restore verificados (SEC-05): `ops/backup`, `ops/restore` e `ops/promote-restore`, em PowerShell e bash, sobre o `docker compose`. O restore vai sempre para um banco separado e só vale se `python -m acp.dbcheck verify` confirmar dados, schema, políticas, triggers, RLS forçada e default deny (ADR-0020).
+- Contenção de incidentes pela CLI (SEC-08): `python -m acp.cli user disable|enable` e `sessions revoke`, com motivo obrigatório e auditoria da plataforma. Migração 0007 libera essas escritas só ao migrator; o `acp_app` não ganha permissão.
+- Runbook de incidentes com papéis, severidade, contenção, investigação, recuperação, modelo de comunicação e tabela de revogação e retenção (SEC-06), em `docs/ops/`.
+- Exercícios executados e registrados: backup e restore, perda de dados com recuperação e conta comprometida no stack em containers (`docs/ops/EXERCICIO-2026-12-16.md`).
+- Teste de restore no CI (`test_restore.py`), que falha em vez de ser pulado, e testes da contenção (`test_incident.py`).
+- Relatório de fechamento com critérios, testes executados e riscos residuais em `docs/FECHAMENTO-v0.3.md`.
+
 ### M5 Console do Owner e acesso de consultor (2026-12-15)
 - Console do Owner separado (OWN-01, OWN-02, OWN-05) em `/owner`: visão geral com clientes, contratos, capacidade e saúde; clientes com contagens agregadas; contrato com versão; carteira de consultores; equipe; auditoria da plataforma. Receita e custos aparecem como indisponíveis (ADR-0019, ADR-0012).
 - O Owner não acessa sistemas, inventário, políticas, membros nem auditoria das organizações: a API responde 404 e o banco devolve 0 linhas, verificado em teste.

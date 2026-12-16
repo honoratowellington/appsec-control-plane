@@ -13,7 +13,7 @@ docker compose up --build
 - IdP de desenvolvimento (Keycloak): http://127.0.0.1:8081 (usuário `admin`, senha do `.env`)
 - PostgreSQL: 127.0.0.1:5432 (somente loopback)
 
-> O `docker compose` ainda não foi executado em Windows nem no CI. Os testes abaixo foram executados em Linux.
+> O `docker compose` (db, migrate, api) foi executado em Linux em 2026-12-16, incluindo backup, restore e exercício de incidente (`docs/ops/EXERCICIO-2026-12-16.md`). Ainda não foi executado no Docker Desktop do Windows. O Keycloak do compose não foi baixado nesse teste.
 
 ## Login local (M1)
 
@@ -51,6 +51,23 @@ Remove-Item Env:ACP_MIGRATION_DATABASE_URL
 ```
 
 Depois disso o Owner abre http://127.0.0.1:5173/owner. Consultores são habilitados pelo Owner em *Equipe da operação*, e cada cliente concede o acesso em *Administração > Consultores externos*. O Owner e os consultores sempre precisam de MFA.
+
+## Backup, restore e incidentes (M6)
+
+Com o stack no ar (`docker compose up -d db migrate api`):
+
+```powershell
+$env:ACP_PG_SUPERUSER_PASSWORD = "<valor do .env>"
+.\ops\backup.ps1                                   # grava em backups\ (fora do git)
+.\ops\restore.ps1 -Dump backups\acp-<ts>.dump     # restaura em acp_restore e verifica
+.\ops\promote-restore.ps1 -Yes                     # só se a verificação deu "ok": true
+```
+
+Se o PowerShell bloquear scripts, rode na mesma janela `Set-ExecutionPolicy -Scope Process Bypass`. Procedimento completo em `docs/ops/BACKUP-RESTORE.md`. Contenção de incidentes (desativar conta, derrubar sessões) em `docs/ops/RUNBOOK-INCIDENTES.md`:
+
+```powershell
+docker compose run --rm --no-deps -T migrate python -m acp.cli user disable --email <e-mail> --reason "<motivo>"
+```
 
 ## Frontend em modo desenvolvimento
 

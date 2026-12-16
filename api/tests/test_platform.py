@@ -2,9 +2,12 @@
 
 import uuid
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fake_idp import FakeIdp
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -16,6 +19,9 @@ from acp import cli
 from acp.db import scoped_session
 
 pytestmark = pytest.mark.db
+HEAD = ScriptDirectory.from_config(
+    Config(str(Path(__file__).parents[1] / "alembic.ini"))
+).get_current_head()
 
 
 @pytest.fixture()
@@ -76,7 +82,7 @@ def test_owner_sees_business_data_not_technical(org: tuple[User, str], owner: Us
     body = owner.get("/v1/platform/customers").text
     assert "Checkout Secreto" not in body and "secret-repo" not in body
     ov = owner.get("/v1/platform/overview").json()
-    assert ov["database"] == "ok" and ov["schema_version"] == "0006"
+    assert ov["database"] == "ok" and ov["schema_version"] == HEAD
     assert ov["revenue"] == "not_available" and ov["costs"] == "not_available"
     # No tenant access at all: the platform role is not a membership.
     for path in ("", "/systems", "/assets", "/members", "/audit", "/policies", "/search?q=ch"):

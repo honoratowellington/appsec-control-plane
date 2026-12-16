@@ -271,7 +271,8 @@ export const enUS: Messages = {
     count_one: "{{count}} result.",
     count_other: "{{count}} results.",
     hint: "Arrows to move, Enter to open, Esc to close. Only items your role can see appear.",
-    group: { pages: "Pages", systems: "Systems", assets: "Assets" },
+    action: { newSystem: "New system", newAsset: "Register asset" },
+    group: { actions: "Actions", pages: "Pages", systems: "Systems", assets: "Assets" },
   },
   help: {
     intro: "Role guides, getting started, troubleshooting and the limits of this version.",

@@ -26,7 +26,7 @@ export function Systems() {
   });
   const [load, retry] = useApi<SystemSummary[]>(allowed ? `${base}/systems?${params}` : null);
   const [summary] = useApi<InventorySummary>(allowed ? `${base}/inventory/summary` : null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(() => params0.get("new") === "1");
 
   if (!org || !allowed) return <Forbidden title={t("modules.systems")} />;
   const manage = CAN.manageInventory(org.role);

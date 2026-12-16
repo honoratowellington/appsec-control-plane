@@ -269,7 +269,8 @@ export const ptBR = {
     count_one: "{{count}} resultado.",
     count_other: "{{count}} resultados.",
     hint: "Setas para navegar, Enter para abrir, Esc para fechar. Só aparecem itens que seu papel pode ver.",
-    group: { pages: "Páginas", systems: "Sistemas", assets: "Ativos" },
+    action: { newSystem: "Novo sistema", newAsset: "Registrar ativo" },
+    group: { actions: "Ações", pages: "Páginas", systems: "Sistemas", assets: "Ativos" },
   },
   help: {
     intro: "Guias por perfil, primeiros passos, solução de problemas e os limites desta versão.",

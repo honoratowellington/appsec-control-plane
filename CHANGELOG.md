@@ -2,6 +2,16 @@
 
 ## [Unreleased] v0.3 Customer Foundation
 
+### Análise de código para a POC (2026-12-16)
+- A CI do cliente roda Semgrep (SAST), Gitleaks (segredos) e Trivy (dependências e IaC) e envia SARIF 2.1.0 para `POST /v1/ingest/sarif` com um token de envio por repositório (só escrita, só hash guardado, revogável). A plataforma não clona nem executa código (ADR-0021).
+- Normalizador SARIF sem trechos de código nem valor de segredos; relatório bruto não é guardado. Limites de 20 MB, 10 mil resultados e 20 runs.
+- Vulnerabilidades com ciclo de vida por fingerprint: novas, corrigidas quando somem da análise da branch padrão, reabertas quando voltam. Triagem (risco aceito, falso positivo, reabrir) com motivo, versão e auditoria; histórico append-only.
+- Limite de repositórios por organização (`org_entitlement`, padrão 1), definido pelo Owner no console e garantido no banco por trigger. Retirar o ativo ou desconectar revoga o token e mantém o histórico.
+- Telas novas em PT-BR e EN-US: Vulnerabilidades, detalhe com triagem e histórico, Análise de código (conectar, token uma vez, workflow pronto, envio manual de SARIF, análises recebidas). Detalhe do sistema, visão geral, primeiros passos e console do Owner leem os dados reais.
+- Migração 0008 com RLS forçada em todas as tabelas novas; Caddy aceita até 20 MB só nas rotas de SARIF.
+- Roteiro e termo da POC atualizados (versão 2): todas as funcionalidades, 1 repositório, código não sai da CI do cliente. Guia em `docs/integracao/`.
+- Merge continua desabilitado: resultado importado nunca libera nem bloqueia (ADR-0008).
+
 ### Deploy da POC numa VPS (2026-12-16)
 - Stack de produção em `deploy/compose.yaml` para uma VPS de 4 GB (x86-64 ou ARM64): Caddy com HTTPS automático e rate limit por IP, frontend compilado, API, PostgreSQL 16 e Keycloak 26 em modo produção, com limites de memória. Só as portas 80 e 443 ficam públicas; console do Keycloak e realm master só por túnel SSH.
 - Realm `acp` de produção: TOTP obrigatório para contas novas e claim `amr` (`pwd`, `otp`) via `deploy/keycloak/configure-realm.sh`. Login real com Keycloak e MFA ensaiado pelo navegador.

@@ -24,3 +24,4 @@ Formato: contexto, decisão, consequências, estado. ADR-0001 a 0010 formalizam 
 | 0018 | Busca global, diálogos e verificação de frontend | Aceita (M4) |
 | 0019 | Console do Owner e acesso de consultor | Aceita (M5) |
 | 0020 | Backup verificado e contenção de incidentes pela CLI | Aceita (M6) |
+| 0021 | Análise de código pela CI do cliente, com SARIF | Aceita para a POC |

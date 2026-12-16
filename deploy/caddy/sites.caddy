@@ -38,7 +38,13 @@
 
 	# The web app calls /api/...; the API itself has no /api prefix (same as web/vite.config.ts).
 	handle_path /api/* {
-		request_body {
+		# SARIF reports (ADR-0021) can be large; the API enforces 20 MB itself too.
+		@report path /v1/ingest/sarif /v1/orgs/*/code/repositories/*/scans
+		request_body @report {
+			max_size 20MB
+		}
+		@other not path /v1/ingest/sarif /v1/orgs/*/code/repositories/*/scans
+		request_body @other {
 			max_size 1MB
 		}
 		reverse_proxy api:8000

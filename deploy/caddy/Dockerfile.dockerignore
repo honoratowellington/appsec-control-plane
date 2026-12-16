@@ -1,0 +1,9 @@
+*
+!web/package.json
+!web/package-lock.json
+!web/index.html
+!web/tsconfig.json
+!web/vite.config.ts
+!web/src
+!deploy/caddy/Caddyfile
+!deploy/caddy/sites.caddy

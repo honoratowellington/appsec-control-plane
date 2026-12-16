@@ -1,0 +1,3 @@
+*
+!deploy/keycloak/acp-realm.json
+!deploy/keycloak/configure-realm.sh

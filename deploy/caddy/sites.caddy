@@ -1,0 +1,79 @@
+# Site definitions shared by Caddyfile (production) and the local test overlay.
+
+(common_headers) {
+	header {
+		-Server
+		?Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options "nosniff"
+		?Referrer-Policy "no-referrer"
+		?X-Frame-Options "DENY"
+	}
+}
+
+# Web app and API: https://{$ACP_DOMAIN}
+{$ACP_DOMAIN} {
+	import common_headers
+	encode zstd gzip
+	log
+
+	# Per-IP limits (SEC-03). Login is the tightest; the rest covers search and writes.
+	rate_limit {
+		zone login {
+			match {
+				path /api/auth/*
+			}
+			key {remote_host}
+			events 20
+			window 1m
+		}
+		zone api {
+			match {
+				path /api/*
+			}
+			key {remote_host}
+			events 600
+			window 1m
+		}
+	}
+
+	# The web app calls /api/...; the API itself has no /api prefix (same as web/vite.config.ts).
+	handle_path /api/* {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv/web
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Keycloak (login): https://{$ACP_AUTH_DOMAIN}
+{$ACP_AUTH_DOMAIN} {
+	import common_headers
+	log
+
+	# Admin console and the master realm are not public: reach them through an SSH tunnel
+	# (docs/ops/DEPLOY-VPS.md). Only the customer realm is served here.
+	@internal path /admin /admin/* /realms/master /realms/master/* /metrics /metrics/* /health /health/*
+	respond @internal 404
+
+	rate_limit {
+		zone kc_login {
+			match {
+				path /realms/*/login-actions/* /realms/*/protocol/openid-connect/token
+			}
+			key {remote_host}
+			events 30
+			window 1m
+		}
+	}
+
+	reverse_proxy idp:8080
+}

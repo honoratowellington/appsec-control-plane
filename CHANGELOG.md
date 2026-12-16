@@ -2,6 +2,13 @@
 
 ## [Unreleased] v0.3 Customer Foundation
 
+### Deploy da POC numa VPS (2026-12-16)
+- Stack de produção em `deploy/compose.yaml` para uma VPS de 4 GB (x86-64 ou ARM64): Caddy com HTTPS automático e rate limit por IP, frontend compilado, API, PostgreSQL 16 e Keycloak 26 em modo produção, com limites de memória. Só as portas 80 e 443 ficam públicas; console do Keycloak e realm master só por túnel SSH.
+- Realm `acp` de produção: TOTP obrigatório para contas novas e claim `amr` (`pwd`, `otp`) via `deploy/keycloak/configure-realm.sh`. Login real com Keycloak e MFA ensaiado pelo navegador.
+- Segredos gerados na VPS (`deploy/gen-secrets.sh`), fora do repositório; roles do banco com senhas próprias e banco separado para o Keycloak.
+- Backup noturno agendado (`deploy/backup-nightly.sh`): banco da aplicação e do Keycloak, cifrado com `age` para uma chave que não fica na VPS, retenção de 14 dias e cópia externa opcional com rclone. Restore do backup cifrado verificado.
+- Passo a passo em `docs/ops/DEPLOY-VPS.md`, incluindo os registros DNS e o ensaio local `deploy/test/smoke.sh`.
+
 ### M6 Fechamento (2026-12-16)
 - Backup e restore verificados (SEC-05): `ops/backup`, `ops/restore` e `ops/promote-restore`, em PowerShell e bash, sobre o `docker compose`. O restore vai sempre para um banco separado e só vale se `python -m acp.dbcheck verify` confirmar dados, schema, políticas, triggers, RLS forçada e default deny (ADR-0020).
 - Contenção de incidentes pela CLI (SEC-08): `python -m acp.cli user disable|enable` e `sessions revoke`, com motivo obrigatório e auditoria da plataforma. Migração 0007 libera essas escritas só ao migrator; o `acp_app` não ganha permissão.

@@ -1,0 +1,7 @@
+# Production entry point: automatic HTTPS from Let's Encrypt for both names.
+{
+	email {$ACP_ACME_EMAIL}
+	order rate_limit before basic_auth
+}
+
+import sites.caddy

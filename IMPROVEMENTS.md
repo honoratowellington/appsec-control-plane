@@ -40,6 +40,7 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | U9 | Estados vazios também em Auditoria e Políticas; aviso de escopo para Desenvolvedor | feito |
 | U10 | Primeiros passos destacam a próxima etapa pendente como ação principal | feito |
 | U11 | “Sistemas sem classificação” abre Sistemas já filtrado (`?unclassified=1`; API ganha filtro opcional `unclassified`) | PR aberto |
+| U13 | Dados de exemplo (fictícios, rotulados “Exemplo ·”) para a POC não começar vazia: só Admin, só org vazia, auditado | PR aberto |
 
 ## Feito
 

@@ -107,6 +107,7 @@ export const ptBR = {
     when: "Quando", action: "Ação", actor: "Autor", detail: "Detalhes",
   },
   errors: {
+    org_not_empty: "A organização já tem sistemas ou ativos; os exemplos só entram numa organização vazia.",
     rate_limited: "Muitas tentativas em pouco tempo. Aguarde um minuto e tente de novo.",
     invalid_rules: "A política tem regras inválidas. Revise severidades e branches.",
     high_only_requires_confirmation: "Confirme que \"Somente High\" deixa Critical de fora.",
@@ -158,6 +159,8 @@ export const ptBR = {
     emptyBody: "Cadastre o primeiro sistema: um produto, serviço ou time que você quer proteger. Depois vincule repositórios e APIs a ele.",
     emptyAction: "Cadastrar o primeiro sistema",
     created: "Sistema “{{name}}” criado.",
+    loadExamples: "Carregar dados de exemplo",
+    examplesLoaded: "Dados de exemplo carregados. Eles aparecem com “Exemplo ·” no nome.",
     onlyUnclassified: "Somente sem classificação",
     devScope: "Você vê apenas os sistemas atribuídos a você e os ativos vinculados a eles.",
     emptyDev: "Nenhum sistema atribuído a você. Peça ao time de AppSec para atribuir.",

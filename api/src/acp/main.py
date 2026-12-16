@@ -11,6 +11,7 @@ from acp import (
     __version__,
     auth_routes,
     consultant_routes,
+    demo_routes,
     inventory_routes,
     org_routes,
     platform_routes,
@@ -94,6 +95,7 @@ def create_app(
     app.include_router(auth_routes.router)
     app.include_router(org_routes.router)
     app.include_router(inventory_routes.router)
+    app.include_router(demo_routes.router)
     app.include_router(policy_routes.router)
     app.include_router(search_routes.router)
     app.include_router(consultant_routes.router)

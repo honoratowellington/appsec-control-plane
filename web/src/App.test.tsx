@@ -193,6 +193,17 @@ describe("systems and inventory (AST, IAM-03)", () => {
     expect(calls.some((u) => u.includes("/systems?") && u.includes("unclassified=true"))).toBe(true);
   });
 
+  it("offers labelled example data only to admins of an empty organization", async () => {
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
+    at("/systems", "org_admin");
+    expect(await screen.findByRole("button", { name: "Carregar dados de exemplo" })).toBeTruthy();
+    cleanup();
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
+    at("/systems", "appsec");
+    await waitFor(() => expect(screen.getByText("Nenhum sistema cadastrado.")).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Carregar dados de exemplo" })).toBeNull();
+  });
+
   it("opens the create form directly from a search quick action", async () => {
     mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
     at("/systems?new=1", "appsec");

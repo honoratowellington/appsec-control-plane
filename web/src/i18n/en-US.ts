@@ -109,6 +109,7 @@ export const enUS: Messages = {
     when: "When", action: "Action", actor: "Actor", detail: "Details",
   },
   errors: {
+    org_not_empty: "The organization already has systems or assets; examples only load into an empty organization.",
     rate_limited: "Too many attempts in a short time. Wait a minute and try again.",
     invalid_rules: "The policy has invalid rules. Check severities and branches.",
     high_only_requires_confirmation: "Confirm that \"High only\" leaves Critical out.",
@@ -160,6 +161,8 @@ export const enUS: Messages = {
     emptyBody: "Add your first system: a product, service or team you want to protect. Then link repositories and APIs to it.",
     emptyAction: "Add the first system",
     created: "System “{{name}}” created.",
+    loadExamples: "Load example data",
+    examplesLoaded: "Example data loaded. Items show “Exemplo ·” in their name.",
     onlyUnclassified: "Only unclassified",
     devScope: "You only see the systems assigned to you and the assets linked to them.",
     emptyDev: "No systems assigned to you. Ask the AppSec team to assign one.",

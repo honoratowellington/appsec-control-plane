@@ -25,7 +25,7 @@ export function Systems() {
     status, ...(q.trim() ? { q: q.trim() } : {}), ...(unclassified ? { unclassified: "true" } : {}),
   });
   const [load, retry] = useApi<SystemSummary[]>(allowed ? `${base}/systems?${params}` : null);
-  const [summary] = useApi<InventorySummary>(allowed ? `${base}/inventory/summary` : null);
+  const [summary, retrySummary] = useApi<InventorySummary>(allowed ? `${base}/inventory/summary` : null);
   const [creating, setCreating] = useState(() => params0.get("new") === "1");
 
   if (!org || !allowed) return <Forbidden title={t("modules.systems")} />;
@@ -88,8 +88,13 @@ export function Systems() {
           ) : (
             <EmptyState title={t("systems.empty")} body={t("systems.emptyBody")}
               action={manage && !creating ? (
-                <button type="button" className="button button--primary" onClick={() => setCreating(true)}>
-                  {t("systems.emptyAction")}</button>
+                <div className="empty__buttons">
+                  <button type="button" className="button button--primary" onClick={() => setCreating(true)}>
+                    {t("systems.emptyAction")}</button>
+                  {org.role === "org_admin" && summary.kind === "ready" && summary.data.assets_unique === 0 && (
+                    <LoadExamples orgId={org.id} onDone={() => { retry(); retrySummary(); }} />
+                  )}
+                </div>
               ) : undefined} />
           )
         ) : (
@@ -177,5 +182,31 @@ function CreateSystem({ orgId, onDone }: { orgId: string; onDone: () => void }) 
         <button type="submit" className="button button--primary" disabled={!name.trim()}>{t("common.create")}</button>
       </div>
     </form>
+  );
+}
+
+/** Fictitious, labelled example inventory for a first look (POC). Admin only, empty org only. */
+function LoadExamples({ orgId, onDone }: { orgId: string; onDone: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function load() {
+    setBusy(true);
+    try {
+      await api("POST", `/v1/orgs/${orgId}/demo-data`, {});
+      toast(t("systems.examplesLoaded"));
+      onDone();
+    } catch (err) {
+      setMsg(errorText(err));
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <button type="button" className="button" disabled={busy} onClick={() => void load()}>
+        {t("systems.loadExamples")}</button>
+      {msg && <p role="alert" className="muted">{msg}</p>}
+    </>
   );
 }

@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1"]
+dev = ["pytest==9.2.0", "pytest-cov==7.1.0", "ruff==0.17.7", "mypy==2.4.1"]
 
 [build-system]
 requires = ["setuptools>=75"]
@@ -29,6 +29,16 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = ["tests"]
 markers = ["db: requires PostgreSQL (ACP_TEST_DATABASE_URL)"]
+
+[tool.coverage.run]
+source = ["acp"]
+branch = true
+
+[tool.coverage.report]
+# Measured at 92.6% (lines + branches) on 2026-12-16; the floor stops silent regressions.
+fail_under = 90
+show_missing = true
+skip_covered = true
 
 [tool.ruff]
 line-length = 100

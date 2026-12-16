@@ -29,4 +29,4 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 
 - 2026-12-15 — #1 HSTS (`max-age=31536000; includeSubDomains`) só quando `public_url` é HTTPS, com teste.
 - 2026-12-15 — #9 commit antes da resposta (`Depends(org_context, scope="function")`), com teste que simula falha no commit.
-- 2026-12-15 — #2/#3 limpeza limitada de `oidc_login` e `user_session` mortos a cada `/auth/login` (migração 0005, função SECURITY DEFINER; `acp_app` continua sem DELETE).
+- 2026-12-15 — #2/#3 limpeza limitada de `oidc_login` e `user_session` mortos a cada `/auth/login` (migração 0006, função SECURITY DEFINER; `acp_app` continua sem DELETE).

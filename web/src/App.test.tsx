@@ -184,6 +184,32 @@ describe("systems and inventory (AST, IAM-03)", () => {
     expect(screen.getByRole("note").textContent).toBe("Você vê apenas os sistemas atribuídos a você e os ativos vinculados a eles.");
   });
 
+  it("opens systems filtered to unclassified when linked from the overview", async () => {
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
+    at("/systems?unclassified=1", "appsec");
+    await waitFor(() => expect(screen.getByText("Nenhum resultado para estes filtros")).toBeTruthy());
+    expect((screen.getByLabelText("Somente sem classificação") as HTMLInputElement).checked).toBe(true);
+    const calls = (fetch as unknown as { mock: { calls: string[][] } }).mock.calls.map((c) => c[0]);
+    expect(calls.some((u) => u.includes("/systems?") && u.includes("unclassified=true"))).toBe(true);
+  });
+
+  it("offers labelled example data only to admins of an empty organization", async () => {
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
+    at("/systems", "org_admin");
+    expect(await screen.findByRole("button", { name: "Carregar dados de exemplo" })).toBeTruthy();
+    cleanup();
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
+    at("/systems", "appsec");
+    await waitFor(() => expect(screen.getByText("Nenhum sistema cadastrado.")).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Carregar dados de exemplo" })).toBeNull();
+  });
+
+  it("opens the create form directly from a search quick action", async () => {
+    mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: summary });
+    at("/systems?new=1", "appsec");
+    expect(screen.getByLabelText("Criticidade de negócio")).toBeTruthy();
+  });
+
   it("lets AppSec create systems and shows unique asset counts", async () => {
     mockFetch({ [`${O}/systems`]: [], [`${O}/inventory/summary`]: { ...summary, assets_unique: 3, assets_shared: 1 } });
     at("/systems", "appsec");
@@ -418,6 +444,20 @@ describe("M4: dialogs, global search, help, getting started", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("offers quick actions only to roles that can manage inventory", () => {
+    routes({});
+    at("/help", "appsec");
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    fireEvent.change(screen.getByRole("combobox", { name: "Busca global" }), { target: { value: "novo" } });
+    expect(screen.getByRole("option", { name: "Novo sistema" })).toBeTruthy();
+    cleanup();
+    routes({});
+    at("/help", "auditor");
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    fireEvent.change(screen.getByRole("combobox", { name: "Busca global" }), { target: { value: "novo" } });
+    expect(screen.queryByRole("option", { name: "Novo sistema" })).toBeNull();
+  });
+
   it("searches only pages for billing, without calling the API", async () => {
     const calls = routes({});
     at("/help", "billing");
@@ -467,7 +507,7 @@ describe("M4: dialogs, global search, help, getting started", () => {
     expect(within(next).getByRole("link").getAttribute("href")).toBe(
       within(card).getAllByRole("link").find((a) => a.closest("li.gs-step--next"))!.getAttribute("href"));
     const kpis = screen.getByRole("region", { name: "Resumo do inventário" });
-    expect(within(kpis).getByRole("link", { name: /Sistemas sem classificação/ }).getAttribute("href")).toBe("/systems");
+    expect(within(kpis).getByRole("link", { name: /Sistemas sem classificação/ }).getAttribute("href")).toBe("/systems?unclassified=1");
     expect(within(kpis).getByRole("link", { name: /3\s*Ativos únicos/ }).getAttribute("href")).toBe("/inventory");
     cleanup();
     routes({ "GET /api/v1/meta": { version: "x", merge_authorization: "disabled", capabilities: [] } });

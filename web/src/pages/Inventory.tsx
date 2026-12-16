@@ -29,7 +29,7 @@ export function Inventory() {
     setQ(urlQ ?? "");
     if (params0.get("status") === "all") setStatus("all");
   }
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(() => params0.get("new") === "1");
   const allowed = !!org && CAN.readInventory(org.role);
   const params = new URLSearchParams({ status });
   if (kind) params.set("kind", kind);

@@ -5,7 +5,7 @@ import { api, CAN, type SearchResult } from "../api";
 import { MODULES } from "../modules";
 import { useSession } from "../session";
 
-interface Item { key: string; group: "pages" | "systems" | "assets"; label: string; detail?: string; to: string }
+interface Item { key: string; group: "actions" | "pages" | "systems" | "assets"; label: string; detail?: string; to: string }
 
 const DEBOUNCE_MS = 250;
 
@@ -76,6 +76,11 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
 
   const items = useMemo<Item[]>(() => {
     const lc = term.toLocaleLowerCase(i18n.language);
+    const manage = !!org && CAN.manageInventory(org.role);
+    const actions: Item[] = (manage ? [
+      { key: "x:system", group: "actions" as const, label: t("globalSearch.action.newSystem"), to: "/systems?new=1" },
+      { key: "x:asset", group: "actions" as const, label: t("globalSearch.action.newAsset"), to: "/inventory?new=1" },
+    ] : []).filter((a) => !lc || a.label.toLocaleLowerCase(i18n.language).includes(lc));
     const pages: Item[] = MODULES.filter((m) => !lc || t(`modules.${m.id}`).toLocaleLowerCase(i18n.language).includes(lc))
       .slice(0, lc ? 6 : 15)
       .map((m) => ({ key: `p:${m.id}`, group: "pages", label: t(`modules.${m.id}`), to: m.path }));
@@ -89,8 +94,8 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
       detail: `${a.kind ? t(`assetKind.${a.kind}`) : ""} · ${a.detail}${a.status !== "active" ? ` · ${t(`inventory.status.${a.status}`)}` : ""}`,
       to: `/inventory?${new URLSearchParams({ q: a.name, ...(a.status !== "active" ? { status: "all" } : {}) })}`,
     }));
-    return [...pages, ...systems, ...assets];
-  }, [term, remote, t, i18n.language]);
+    return [...actions, ...pages, ...systems, ...assets];
+  }, [term, remote, t, i18n.language, org]);
 
   const current = Math.min(active, Math.max(items.length - 1, 0));
   const pending = canSearchData && term.length >= 2 && (!remote || remote.q !== term);
@@ -108,7 +113,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     else if (e.key === "Escape") { e.preventDefault(); onClose(); } // a search input would only clear itself
   }
 
-  const groups: Item["group"][] = ["pages", "systems", "assets"];
+  const groups: Item["group"][] = ["actions", "pages", "systems", "assets"];
   let status = "";
   if (pending) status = t("globalSearch.searching");
   else if (term.length === 1 && canSearchData) status = t("globalSearch.minChars");

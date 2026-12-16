@@ -15,7 +15,8 @@ export function OverviewStats() {
   const tiles: { label: string; value: number; to: string; tone?: "attention" }[] = [
     { label: t("overview.kpi.systems"), value: d.systems_active, to: "/systems" },
     {
-      label: t("overview.kpi.unclassified"), value: d.systems_unclassified, to: "/systems",
+      label: t("overview.kpi.unclassified"), value: d.systems_unclassified,
+      to: d.systems_unclassified > 0 ? "/systems?unclassified=1" : "/systems",
       tone: d.systems_unclassified > 0 ? "attention" : undefined,
     },
     { label: t("overview.kpi.assets"), value: d.assets_unique, to: "/inventory" },

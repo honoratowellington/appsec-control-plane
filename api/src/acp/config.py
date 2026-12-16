@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     # New organizations require MFA unless this is false (local IdPs without `amr`).
     default_mfa_required: bool = True
 
+    # Requests per client IP per minute (0 disables). "auth" covers login, callback and
+    # invitation accept; "api" covers the rest. See acp/rate_limit.py.
+    rate_limit_auth_per_minute: int = 30
+    rate_limit_api_per_minute: int = 600
+
     session_ttl_minutes: int = 480
     login_ttl_minutes: int = 10
     invitation_ttl_days: int = 7

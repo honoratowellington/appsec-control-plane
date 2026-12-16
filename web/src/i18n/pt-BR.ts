@@ -107,6 +107,8 @@ export const ptBR = {
     when: "Quando", action: "Ação", actor: "Autor", detail: "Detalhes",
   },
   errors: {
+    org_not_empty: "A organização já tem sistemas ou ativos; os exemplos só entram numa organização vazia.",
+    rate_limited: "Muitas tentativas em pouco tempo. Aguarde um minuto e tente de novo.",
     invalid_rules: "A política tem regras inválidas. Revise severidades e branches.",
     high_only_requires_confirmation: "Confirme que \"Somente High\" deixa Critical de fora.",
     enforcement_unavailable: "Bloqueio ainda não está disponível. Use o modo monitor.",
@@ -157,6 +159,9 @@ export const ptBR = {
     emptyBody: "Cadastre o primeiro sistema: um produto, serviço ou time que você quer proteger. Depois vincule repositórios e APIs a ele.",
     emptyAction: "Cadastrar o primeiro sistema",
     created: "Sistema “{{name}}” criado.",
+    loadExamples: "Carregar dados de exemplo",
+    examplesLoaded: "Dados de exemplo carregados. Eles aparecem com “Exemplo ·” no nome.",
+    onlyUnclassified: "Somente sem classificação",
     devScope: "Você vê apenas os sistemas atribuídos a você e os ativos vinculados a eles.",
     emptyDev: "Nenhum sistema atribuído a você. Peça ao time de AppSec para atribuir.",
     name: "Nome", description: "Descrição", criticality: "Criticidade de negócio",
@@ -268,7 +273,8 @@ export const ptBR = {
     count_one: "{{count}} resultado.",
     count_other: "{{count}} resultados.",
     hint: "Setas para navegar, Enter para abrir, Esc para fechar. Só aparecem itens que seu papel pode ver.",
-    group: { pages: "Páginas", systems: "Sistemas", assets: "Ativos" },
+    action: { newSystem: "Novo sistema", newAsset: "Registrar ativo" },
+    group: { actions: "Ações", pages: "Páginas", systems: "Sistemas", assets: "Ativos" },
   },
   help: {
     intro: "Guias por perfil, primeiros passos, solução de problemas e os limites desta versão.",

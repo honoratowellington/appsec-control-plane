@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   api, CAN, CRITICALITIES, DATA_CLASSES, type Criticality, type DataClass, type InventorySummary,
   type SystemDetail, type SystemSummary,
@@ -17,12 +17,16 @@ export function Systems() {
   const { org } = useSession();
   const [status, setStatus] = useState<"active" | "decommissioned" | "all">("active");
   const [q, setQ] = useState("");
+  const [params0] = useSearchParams();
+  const [unclassified, setUnclassified] = useState(() => params0.get("unclassified") === "1");
   const allowed = !!org && CAN.readInventory(org.role);
   const base = org ? `/v1/orgs/${org.id}` : "";
-  const params = new URLSearchParams({ status, ...(q.trim() ? { q: q.trim() } : {}) });
+  const params = new URLSearchParams({
+    status, ...(q.trim() ? { q: q.trim() } : {}), ...(unclassified ? { unclassified: "true" } : {}),
+  });
   const [load, retry] = useApi<SystemSummary[]>(allowed ? `${base}/systems?${params}` : null);
-  const [summary] = useApi<InventorySummary>(allowed ? `${base}/inventory/summary` : null);
-  const [creating, setCreating] = useState(false);
+  const [summary, retrySummary] = useApi<InventorySummary>(allowed ? `${base}/inventory/summary` : null);
+  const [creating, setCreating] = useState(() => params0.get("new") === "1");
 
   if (!org || !allowed) return <Forbidden title={t("modules.systems")} />;
   const manage = CAN.manageInventory(org.role);
@@ -70,20 +74,27 @@ export function Systems() {
               <option value="all">{t("common.all")}</option>
             </select>
           </label>
+          <label className="checkbox"><input type="checkbox" checked={unclassified}
+            onChange={(e) => setUnclassified(e.target.checked)} /> {t("systems.onlyUnclassified")}</label>
         </div>
         <LoadState load={load} retry={retry} />
         {load.kind === "ready" && (load.data.length === 0 ? (
-          q.trim() || status !== "active" ? (
+          q.trim() || status !== "active" || unclassified ? (
             <EmptyState title={t("common.noResults")} body={t("common.noResultsBody")}
-              action={<button type="button" className="button" onClick={() => { setQ(""); setStatus("active"); }}>
+              action={<button type="button" className="button" onClick={() => { setQ(""); setStatus("active"); setUnclassified(false); }}>
                 {t("common.clearFilters")}</button>} />
           ) : org.role === "developer" ? (
             <EmptyState title={t("systems.emptyDev")} />
           ) : (
             <EmptyState title={t("systems.empty")} body={t("systems.emptyBody")}
               action={manage && !creating ? (
-                <button type="button" className="button button--primary" onClick={() => setCreating(true)}>
-                  {t("systems.emptyAction")}</button>
+                <div className="empty__buttons">
+                  <button type="button" className="button button--primary" onClick={() => setCreating(true)}>
+                    {t("systems.emptyAction")}</button>
+                  {org.role === "org_admin" && summary.kind === "ready" && summary.data.assets_unique === 0 && (
+                    <LoadExamples orgId={org.id} onDone={() => { retry(); retrySummary(); }} />
+                  )}
+                </div>
               ) : undefined} />
           )
         ) : (
@@ -171,5 +182,31 @@ function CreateSystem({ orgId, onDone }: { orgId: string; onDone: () => void }) 
         <button type="submit" className="button button--primary" disabled={!name.trim()}>{t("common.create")}</button>
       </div>
     </form>
+  );
+}
+
+/** Fictitious, labelled example inventory for a first look (POC). Admin only, empty org only. */
+function LoadExamples({ orgId, onDone }: { orgId: string; onDone: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function load() {
+    setBusy(true);
+    try {
+      await api("POST", `/v1/orgs/${orgId}/demo-data`, {});
+      toast(t("systems.examplesLoaded"));
+      onDone();
+    } catch (err) {
+      setMsg(errorText(err));
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <button type="button" className="button" disabled={busy} onClick={() => void load()}>
+        {t("systems.loadExamples")}</button>
+      {msg && <p role="alert" className="muted">{msg}</p>}
+    </>
   );
 }

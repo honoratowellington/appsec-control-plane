@@ -109,6 +109,8 @@ export const enUS: Messages = {
     when: "When", action: "Action", actor: "Actor", detail: "Details",
   },
   errors: {
+    org_not_empty: "The organization already has systems or assets; examples only load into an empty organization.",
+    rate_limited: "Too many attempts in a short time. Wait a minute and try again.",
     invalid_rules: "The policy has invalid rules. Check severities and branches.",
     high_only_requires_confirmation: "Confirm that \"High only\" leaves Critical out.",
     enforcement_unavailable: "Blocking is not available yet. Use monitor mode.",
@@ -159,6 +161,9 @@ export const enUS: Messages = {
     emptyBody: "Add your first system: a product, service or team you want to protect. Then link repositories and APIs to it.",
     emptyAction: "Add the first system",
     created: "System “{{name}}” created.",
+    loadExamples: "Load example data",
+    examplesLoaded: "Example data loaded. Items show “Exemplo ·” in their name.",
+    onlyUnclassified: "Only unclassified",
     devScope: "You only see the systems assigned to you and the assets linked to them.",
     emptyDev: "No systems assigned to you. Ask the AppSec team to assign one.",
     name: "Name", description: "Description", criticality: "Business criticality",
@@ -270,7 +275,8 @@ export const enUS: Messages = {
     count_one: "{{count}} result.",
     count_other: "{{count}} results.",
     hint: "Arrows to move, Enter to open, Esc to close. Only items your role can see appear.",
-    group: { pages: "Pages", systems: "Systems", assets: "Assets" },
+    action: { newSystem: "New system", newAsset: "Register asset" },
+    group: { actions: "Actions", pages: "Pages", systems: "Systems", assets: "Assets" },
   },
   help: {
     intro: "Role guides, getting started, troubleshooting and the limits of this version.",

@@ -38,7 +38,8 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | U7 | Referências de mercado (padrões de painéis de AppSec) documentadas em `docs/ux/` | feito (`docs/ux/referencias.md`) |
 | U8 | “Ativos sem sistema” na Visão geral abre o Inventário já filtrado (`?unlinked=1`) | feito |
 | U9 | Estados vazios também em Auditoria e Políticas; aviso de escopo para Desenvolvedor | feito |
-| U10 | Primeiros passos destacam a próxima etapa pendente como ação principal | PR aberto |
+| U10 | Primeiros passos destacam a próxima etapa pendente como ação principal | feito |
+| U11 | “Sistemas sem classificação” abre Sistemas já filtrado (`?unclassified=1`; API ganha filtro opcional `unclassified`) | PR aberto |
 
 ## Feito
 

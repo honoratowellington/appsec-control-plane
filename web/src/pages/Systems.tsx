@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   api, CAN, CRITICALITIES, DATA_CLASSES, type Criticality, type DataClass, type InventorySummary,
   type SystemDetail, type SystemSummary,
@@ -17,9 +17,13 @@ export function Systems() {
   const { org } = useSession();
   const [status, setStatus] = useState<"active" | "decommissioned" | "all">("active");
   const [q, setQ] = useState("");
+  const [params0] = useSearchParams();
+  const [unclassified, setUnclassified] = useState(() => params0.get("unclassified") === "1");
   const allowed = !!org && CAN.readInventory(org.role);
   const base = org ? `/v1/orgs/${org.id}` : "";
-  const params = new URLSearchParams({ status, ...(q.trim() ? { q: q.trim() } : {}) });
+  const params = new URLSearchParams({
+    status, ...(q.trim() ? { q: q.trim() } : {}), ...(unclassified ? { unclassified: "true" } : {}),
+  });
   const [load, retry] = useApi<SystemSummary[]>(allowed ? `${base}/systems?${params}` : null);
   const [summary] = useApi<InventorySummary>(allowed ? `${base}/inventory/summary` : null);
   const [creating, setCreating] = useState(false);
@@ -70,12 +74,14 @@ export function Systems() {
               <option value="all">{t("common.all")}</option>
             </select>
           </label>
+          <label className="checkbox"><input type="checkbox" checked={unclassified}
+            onChange={(e) => setUnclassified(e.target.checked)} /> {t("systems.onlyUnclassified")}</label>
         </div>
         <LoadState load={load} retry={retry} />
         {load.kind === "ready" && (load.data.length === 0 ? (
-          q.trim() || status !== "active" ? (
+          q.trim() || status !== "active" || unclassified ? (
             <EmptyState title={t("common.noResults")} body={t("common.noResultsBody")}
-              action={<button type="button" className="button" onClick={() => { setQ(""); setStatus("active"); }}>
+              action={<button type="button" className="button" onClick={() => { setQ(""); setStatus("active"); setUnclassified(false); }}>
                 {t("common.clearFilters")}</button>} />
           ) : org.role === "developer" ? (
             <EmptyState title={t("systems.emptyDev")} />

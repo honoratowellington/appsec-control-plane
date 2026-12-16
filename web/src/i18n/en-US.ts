@@ -159,6 +159,7 @@ export const enUS: Messages = {
     emptyBody: "Add your first system: a product, service or team you want to protect. Then link repositories and APIs to it.",
     emptyAction: "Add the first system",
     created: "System “{{name}}” created.",
+    onlyUnclassified: "Only unclassified",
     devScope: "You only see the systems assigned to you and the assets linked to them.",
     emptyDev: "No systems assigned to you. Ask the AppSec team to assign one.",
     name: "Name", description: "Description", criticality: "Business criticality",

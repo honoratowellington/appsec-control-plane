@@ -157,6 +157,7 @@ export const ptBR = {
     emptyBody: "Cadastre o primeiro sistema: um produto, serviço ou time que você quer proteger. Depois vincule repositórios e APIs a ele.",
     emptyAction: "Cadastrar o primeiro sistema",
     created: "Sistema “{{name}}” criado.",
+    onlyUnclassified: "Somente sem classificação",
     devScope: "Você vê apenas os sistemas atribuídos a você e os ativos vinculados a eles.",
     emptyDev: "Nenhum sistema atribuído a você. Peça ao time de AppSec para atribuir.",
     name: "Nome", description: "Descrição", criticality: "Criticidade de negócio",

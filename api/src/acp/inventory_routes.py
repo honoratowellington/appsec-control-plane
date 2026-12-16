@@ -255,8 +255,12 @@ def list_systems(
     ctx: Annotated[OrgContext, Depends(require(Perm.SYSTEM_READ))],
     status: Literal["active", "decommissioned", "all"] = "active",
     q: Annotated[str | None, Query(max_length=200)] = None,
+    unclassified: bool = False,
 ) -> list[SystemOut]:
     where = "" if status == "all" else " AND s.status = :st"
+    if unclassified:
+        # Same definition as /inventory/summary's systems_unclassified.
+        where += " AND (s.criticality = 'unclassified' OR s.data_classification = 'unclassified')"
     if q:
         where += " AND s.name ILIKE :q"
     pattern = f"%{q.replace('%', r'\%').replace('_', r'\_')}%" if q else None

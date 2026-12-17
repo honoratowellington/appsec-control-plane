@@ -198,6 +198,7 @@ export const enUS: Messages = {
     loadExamples: "Load example data",
     examplesLoaded: "Example data loaded. Items show “Exemplo ·” in their name.",
     onlyUnclassified: "Only unclassified",
+    export: "Export CSV (systems shown)",
     devScope: "You only see the systems assigned to you and the assets linked to them.",
     emptyDev: "No systems assigned to you. Ask the AppSec team to assign one.",
     name: "Name", description: "Description", criticality: "Business criticality",

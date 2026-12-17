@@ -899,3 +899,17 @@ describe("CSRF cookie over HTTPS", () => {
     spy.mockRestore();
   });
 });
+
+describe("systems CSV export", () => {
+  it("includes owners and asset count, formula-safe", async () => {
+    const { systemsCsv } = await import("./pages/Systems");
+    const csv = systemsCsv([{
+      id: "s1", name: "+Pagamentos", description: "Checkout", criticality: "high", data_classification: "confidential",
+      business_owner_id: null, technical_owner_id: null, business_owner_email: "ana@example.com",
+      technical_owner_email: null, status: "active", decommissioned_at: null, decommission_reason: null,
+      version: 1, asset_count: 3,
+    }]);
+    expect(csv.trim().split("\r\n")[1]).toBe(
+      '"\'+Pagamentos","high","confidential","ana@example.com","","3","active","Checkout"');
+  });
+});

@@ -196,6 +196,7 @@ export const ptBR = {
     loadExamples: "Carregar dados de exemplo",
     examplesLoaded: "Dados de exemplo carregados. Eles aparecem com “Exemplo ·” no nome.",
     onlyUnclassified: "Somente sem classificação",
+    export: "Exportar CSV (sistemas exibidos)",
     devScope: "Você vê apenas os sistemas atribuídos a você e os ativos vinculados a eles.",
     emptyDev: "Nenhum sistema atribuído a você. Peça ao time de AppSec para atribuir.",
     name: "Nome", description: "Descrição", criticality: "Criticidade de negócio",

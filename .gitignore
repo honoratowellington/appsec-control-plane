@@ -19,3 +19,6 @@ backups/
 
 # Production deploy: generated on the VPS, never committed
 deploy/backup-recipient.txt
+.coverage
+.coverage.*
+htmlcov/

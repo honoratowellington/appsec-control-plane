@@ -45,7 +45,7 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check . && ruff format --check .
       - run: mypy
-      - run: pytest -v
+      - run: pytest -v --cov --cov-report=term
 
   web:
     runs-on: ubuntu-latest

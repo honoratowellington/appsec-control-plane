@@ -5,6 +5,7 @@ import { useSession } from "../session";
 import { useApi } from "../useApi";
 import { LoadState } from "./States";
 import { EmptyState } from "../components/EmptyState";
+import { downloadCsv, toCsv, today } from "../components/csv";
 
 const PAGE = 50;
 
@@ -32,25 +33,12 @@ function Detail({ detail }: { detail: Record<string, unknown> }) {
   );
 }
 
-/** CSV of what is on screen; cells are quoted, and formula-leading values are neutralised (CSV injection). */
+/** CSV of what is on screen. */
 export function auditCsv(rows: AuditEvent[], actorName: (id: string) => string): string {
-  const cell = (v: string) => {
-    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-    return `"${safe.replace(/"/g, '""')}"`;
-  };
-  const head = ["occurred_at", "action", "actor", "target", "detail"];
-  const body = rows.map((e) =>
-    [e.occurred_at, e.action, actorName(e.actor), e.target ?? "", JSON.stringify(e.detail)].map(cell).join(","));
-  return [head.join(","), ...body].join("\r\n") + "\r\n";
-}
-
-function download(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob(["\ufeff", content], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
+  return toCsv(
+    ["occurred_at", "action", "actor", "target", "detail"],
+    rows.map((e) => [e.occurred_at, e.action, actorName(e.actor), e.target ?? "", JSON.stringify(e.detail)]),
+  );
 }
 
 export function Audit() {
@@ -139,7 +127,7 @@ export function Audit() {
                 <div className="toolbar">
                   <p className="muted" aria-live="polite">{t("audit.count", { count: rows.length })}</p>
                   <button type="button" className="button"
-                    onClick={() => download(`auditoria-${new Date().toISOString().slice(0, 10)}.csv`,
+                    onClick={() => downloadCsv(`auditoria-${today()}.csv`,
                       auditCsv(rows, (id) => names.get(id) ?? id))}>
                     {t("audit.export")}
                   </button>

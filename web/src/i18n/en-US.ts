@@ -212,7 +212,7 @@ export const enUS: Messages = {
     externalIdHint: "Stable identifier at the provider. Renaming the asset does not change it.",
     parent: "Repository", path: "Path in repository",
     status: { active: "Active", retired: "Retired" },
-    onlyUnlinked: "Only without system",
+    onlyUnlinked: "Only without system", export: "Export CSV (assets shown)",
     unlinked: "No system",
     empty: "No assets found.",
     emptyBody: "Register repositories, applications and APIs. Every asset should belong to at least one system.",

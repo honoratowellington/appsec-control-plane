@@ -20,7 +20,7 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | 3 | Sessões expiradas/revogadas em `user_session` também nunca são removidas | higiene de dados | médio | médio | médio | feito (junto com o 2) |
 | 4 | Cookies com prefixo `__Host-` em HTTPS (`__Host-acp_session`, `__Host-acp_csrf`) impedem sobrescrita por subdomínio | segurança (sessão) | médio | baixo | médio (muda nomes de cookie lidos pela web; ADR-0015) | proposta |
 | 5 | Logout e login não geram evento de auditoria por organização | auditoria | baixo | baixo | baixo | a avaliar |
-| 6 | Medir cobertura (pytest-cov / vitest coverage) na CI para impedir regressão | testes | médio | baixo | baixo (dependência dev nova, leve) | a fazer |
+| 6 | Medir cobertura (pytest-cov / vitest coverage) na CI para impedir regressão | testes | médio | baixo | baixo (dependência dev nova, leve) | PR aberto (API: pytest-cov, piso 90%, medido 92,6% com branches) |
 | 7 | Testes unitários do `OidcClient` sem rede (issuer divergente, `azp`, nonce, alg `none`/HS256, kid desconhecido) | testes (OIDC) | médio | baixo | baixo | feito (+ exige `azp` quando há vários `aud`) |
 | 9 | Transação de `org_context` só fazia commit DEPOIS da resposta (escopo padrão "request" do FastAPI para dependências com `yield`): cliente recebia 2xx mesmo se o commit falhasse, e a requisição seguinte podia não ver a linha (404 intermitente no E2E) | bug/consistência | alto | baixo | baixo | feito |
 | 8 | Rate limiting de login (pendente no ADR-0015) | segurança | médio | médio | médio (decisão de infra) | feito (em memória por processo; contadores compartilhados ficam para multi-réplica) |
@@ -41,7 +41,9 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | U10 | Primeiros passos destacam a próxima etapa pendente como ação principal | feito |
 | U11 | “Sistemas sem classificação” abre Sistemas já filtrado (`?unclassified=1`; API ganha filtro opcional `unclassified`) | feito |
 | U13 | Dados de exemplo (fictícios, rotulados “Exemplo ·”) para a POC não começar vazia: só Admin, só org vazia, auditado | feito |
-| U14 | Auditoria legível: ação com nome traduzido, detalhes chave/valor, autor pelo nome do membro, “Carregar eventos anteriores” e exportação CSV (com neutralização de fórmulas) | PR aberto |
+| U14 | Auditoria legível: ação com nome traduzido, detalhes chave/valor, autor pelo nome do membro, “Carregar eventos anteriores” e exportação CSV (com neutralização de fórmulas) | feito |
+| U15 | Título da aba do navegador segue o h1 de cada página (WCAG 2.4.2) | PR aberto |
+| U16 | Exportar CSV do Inventário (filtros aplicados), helper CSV comum com proteção contra injeção de fórmulas | PR aberto |
 
 ## Feito
 

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Route, Routes } from "react-router-dom";
 import { DialogProvider } from "./components/Dialog";
 import { ToastProvider } from "./components/Toast";
+import { usePageTitle } from "./components/usePageTitle";
 import { MODULES } from "./modules";
 import { Admin } from "./pages/Admin";
 import { OwnerConsole } from "./owner/OwnerConsole";
@@ -29,6 +30,7 @@ const REAL_PAGES: Record<string, () => React.JSX.Element | null> = {
 export function App() {
   const { t } = useTranslation();
   const { state, reload } = useSession();
+  usePageTitle();
   if (state.kind === "loading") return <p role="status" className="state centered">{t("state.loading")}</p>;
   if (state.kind === "anonymous") {
     stashInviteToken();

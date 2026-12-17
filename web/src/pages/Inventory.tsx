@@ -9,6 +9,16 @@ import { errorText, Forbidden } from "./common";
 import { LoadState } from "./States";
 import { EmptyState } from "../components/EmptyState";
 import { useToast } from "../components/Toast";
+import { downloadCsv, toCsv, today } from "../components/csv";
+
+/** CSV of the assets shown, with the same filters as the table. */
+export function inventoryCsv(rows: Asset[]): string {
+  return toCsv(
+    ["name", "kind", "provider", "external_id", "path", "systems", "coverage", "status"],
+    rows.map((a) => [a.name, a.kind, a.provider, a.external_id, a.path ?? "",
+      a.systems.map((s) => s.name).join("; "), a.coverage, a.status]),
+  );
+}
 
 export function Inventory() {
   const { t } = useTranslation();
@@ -70,6 +80,11 @@ export function Inventory() {
             </select></label>
           <label className="checkbox"><input type="checkbox" checked={unlinked}
             onChange={(e) => setUnlinked(e.target.checked)} /> {t("inventory.onlyUnlinked")}</label>
+          {load.kind === "ready" && load.data.length > 0 && (
+            <button type="button" className="button"
+              onClick={() => downloadCsv(`inventario-${today()}.csv`, inventoryCsv(load.data))}>
+              {t("inventory.export")}</button>
+          )}
         </div>
         <LoadState load={load} retry={retry} />
         {load.kind === "ready" && (load.data.length === 0 ? (

@@ -24,6 +24,7 @@ class FakeIdp:
         self.kid = "k1"
         self.codes: dict[str, dict[str, Any]] = {}
         self.transport = httpx2.MockTransport(self.handle)
+        self.last_authorize: dict[str, list[str]] = {}
 
     def jwks(self) -> dict[str, Any]:
         jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(self.key.public_key()))
@@ -75,11 +76,18 @@ class FakeIdp:
         email_verified: bool = True,
         tamper: dict[str, Any] | None = None,
         next_path: str | None = None,
+        broker: str | None = None,
+        sso: str | None = None,
     ) -> httpx2.Response:
-        params = {"next": next_path} if next_path else None
-        r = client.get("/auth/login", params=params, follow_redirects=False)
+        params: dict[str, str] = {"next": next_path} if next_path else {}
+        if sso is not None:
+            params["sso"] = sso
+        r = client.get("/auth/login", params=params or None, follow_redirects=False)
         assert r.status_code == 303, r.text
         q = parse_qs(urlparse(r.headers["location"]).query)
+        self.last_authorize = q
+        if "state" not in q:  # the API answered without going to the IdP (e.g. unknown SSO)
+            return r
         now = int(time.time())
         claims: dict[str, Any] = {
             "iss": ISSUER,
@@ -93,6 +101,8 @@ class FakeIdp:
             "name": sub,
             "amr": ["pwd", "otp"] if mfa else ["pwd"],
         }
+        if broker is not None:
+            claims["idp"] = broker  # Keycloak's session note mapper for brokered logins
         claims.update(tamper or {})
         code = secrets.token_urlsafe(16)
         self.codes[code] = {"claims": claims, "challenge": q["code_challenge"][0]}

@@ -115,6 +115,24 @@ describe("session gate (IAM-01, UX-01)", () => {
     expect(link.getAttribute("href")).toMatch(/^\/api\/auth\/login\?next=/);
   });
 
+  it("offers the company login (SSO) by e-mail", () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, search: "?login_error=sso_domain", pathname: "/", assign });
+    at("/", null, { kind: "anonymous" });
+    expect(screen.getByRole("alert").textContent).toMatch(/login da empresa não pode ser usado/);
+    fireEvent.click(screen.getByRole("button", { name: "Entrar com o login da empresa (SSO)" }));
+    fireEvent.change(screen.getByLabelText("E-mail corporativo"), { target: { value: "ana@acme.com.br" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(assign).toHaveBeenCalledWith("/api/auth/login?sso=ana%40acme.com.br&next=%2F");
+  });
+
+  it("labels a demonstration organization on every page", () => {
+    const m = me("org_admin");
+    m.organizations[0].demo = true;
+    at("/systems", "org_admin", { kind: "ready", me: m });
+    expect(screen.getByRole("note").textContent).toMatch(/Ambiente de demonstração/);
+  });
+
   it("sends users without an organization to onboarding", () => {
     at("/findings", null);
     expect(screen.getByRole("heading", { level: 1, name: "Vamos configurar sua organização" })).toBeTruthy();

@@ -102,13 +102,27 @@ Não afirme que "nenhum dado foi acessado" sem evidência na auditoria. Obrigaç
 | Desativar conta (`user disable`) | Na próxima requisição; novo login recusado (`test_incident.py`) | A conta (desativada), sessões revogadas por 1 dia, auditoria da plataforma |
 | Logout | Na hora (`test_logout_revokes_session`) | Sessão revogada por 1 dia |
 
-A auditoria das organizações e a da plataforma são append-only no banco e não expiram nesta versão.
+A auditoria das organizações e a da plataforma são append-only no banco. A auditoria de uma organização vai embora junto com ela na exclusão (passo 4 abaixo): o cliente leva uma cópia na exportação. A auditoria da plataforma nunca é apagada e guarda o registro da exclusão.
 
 ## Encerramento de cliente
 
-Passo a passo para o fim de uma POC ou de um contrato. Exportar e cortar o acesso já existem; apagar ainda não.
+Passo a passo para o fim de uma POC ou de um contrato.
 
 1. **O Administrador do cliente baixa os dados** em Administração > Dados da organização (`GET /v1/orgs/{id}/export`). O arquivo traz membros, sistemas, inventário, políticas com versões, vulnerabilidades com histórico, análises, checks de pull request, prazos de correção e auditoria. Não traz hashes de credenciais nem o contrato do Owner. O download vai para a auditoria (`org.export`) e só o Administrador pode fazê-lo (`test_export.py`).
 2. **O Owner marca o contrato como encerrado** no console. Isso é registro: não corta acesso (ADR-0019).
 3. **Cortar o acesso:** o Administrador desconecta o repositório em Análise de código (revoga o token de envio), revoga consultores e remove os membros, por último ele mesmo, pela CLI se for o caso (`python -m acp.cli user disable`).
-4. **Apagar os dados** ainda não tem ferramenta. Até existir, os dados ficam no banco com acesso cortado. Antes de clientes com dados reais, decidir prazo de retenção da auditoria e escrever a exclusão (risco residual 6 do fechamento).
+4. **Apagar os dados** pela CLI de operação, com as credenciais do migrator. Na VPS:
+
+   ```bash
+   cd /opt/acp
+   acp() { docker compose -f deploy/compose.yaml --env-file deploy/.env "$@"; }
+   acp run --rm --no-deps -T migrate python -m acp.cli org list
+   # Sem --yes só mostra o que seria apagado (contagem por tabela e contas afetadas).
+   acp run --rm --no-deps -T migrate python -m acp.cli org delete \
+     --org-id <uuid> --confirm-name "<nome exato>" --reason "Fim do contrato da POC"
+   # Conferiu? Repita com --yes.
+   ```
+
+   Só apaga se o contrato estiver **encerrado** no console do Owner e se o nome conferir exatamente. Se o cliente nunca exportou os dados, a CLI recusa até você passar `--without-export` (use só quando o cliente recusou a exportação por escrito). Tudo vai numa transação: organização, membros, convites, consultores, inventário, políticas, repositórios, tokens, análises, vulnerabilidades com histórico, checks de PR, prazos, contrato, contadores e a auditoria da organização. Contas de pessoas que só estavam nessa organização são apagadas com as sessões; quem está em outra organização ou é da equipe da plataforma fica. A auditoria da plataforma recebe `org.delete` com nome, motivo e contagens (`test_org_delete.py`).
+5. **Apagar as mesmas contas no Keycloak.** A CLI lista os e-mails apagados. No console do Keycloak (por túnel SSH), realm `acp` > Users, apague cada um.
+6. **Backups.** Os backups cifrados ainda têm os dados até a retenção vencer (`ACP_BACKUP_KEEP_DAYS`, padrão 14 dias; e a cópia externa, se houver, pela regra dela). Diga isso ao cliente: os dados saem dos backups no máximo 14 dias depois da exclusão. Não restaure um backup anterior à exclusão sem apagar a organização de novo.

@@ -1,3 +1,4 @@
 *
 !deploy/keycloak/acp-realm.json
 !deploy/keycloak/configure-realm.sh
+!deploy/keycloak/add-saml-idp.sh

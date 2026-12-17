@@ -28,6 +28,7 @@ log = logging.getLogger("acp.auth")
 router = APIRouter(prefix="/auth", tags=["auth"])
 PURGE_BATCH = 50
 SAFE_NEXT = re.compile(r"^/(?![/\\])[A-Za-z0-9/_\-.?=&%]*$")
+DOMAIN = re.compile(r"^[a-z0-9.-]{3,253}$")
 
 
 def oidc_dep(request: Request) -> OidcClient:
@@ -47,12 +48,24 @@ def login(
     engine: Annotated[Engine, Depends(engine_dep)],
     oidc: Annotated[OidcClient, Depends(oidc_dep)],
     next: Annotated[str | None, Query(max_length=512)] = None,  # noqa: A002
+    sso: Annotated[str | None, Query(max_length=320)] = None,
 ) -> RedirectResponse:
+    idp_hint = None
+    if sso is not None:
+        # Company login: an e-mail (or just its domain) selects the organization's IdP.
+        domain = sso.strip().lower().rpartition("@")[2]
+        if DOMAIN.match(domain):
+            with scoped_session(engine) as s:
+                idp_hint = s.execute(
+                    text("SELECT acp_sso_alias(:d)"), {"d": domain}
+                ).scalar_one_or_none()
+        if idp_hint is None:
+            return RedirectResponse(f"{settings.public_url}/?login_error=sso_unknown", 303)
     state = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(32)
     verifier, challenge = pkce_pair()
     try:
-        url = oidc.authorization_url(state, nonce, challenge)
+        url = oidc.authorization_url(state, nonce, challenge, idp_hint)
     except OidcError:
         log.exception("OIDC discovery failed")
         raise problem(503, "idp_unavailable") from None
@@ -120,6 +133,15 @@ def callback(
     except OidcError:
         log.exception("OIDC code exchange failed")
         raise problem(401, "login_failed") from None
+    if ident.idp is not None:
+        # A company IdP may only sign in addresses of the domains tied to it (ADR-0023).
+        with scoped_session(engine) as s:
+            domains = s.execute(
+                text("SELECT acp_sso_domains(:a)"), {"a": ident.idp}
+            ).scalar_one_or_none()
+        if not domains or ident.email.rpartition("@")[2] not in domains:
+            log.warning("SSO login refused: e-mail outside the domains of %s", ident.idp)
+            return RedirectResponse(f"{settings.public_url}/?login_error=sso_domain", 303)
 
     session_raw, session_hash = new_token()
     csrf_raw, csrf_hash = new_token()
@@ -159,18 +181,22 @@ def callback(
                 raise problem(403, "account_disabled")
         s.execute(
             text(
-                "INSERT INTO user_session (token_hash, csrf_hash, user_id, amr, expires_at) "
-                "VALUES (:t, :c, :u, :a, now() + make_interval(mins => :ttl))"
+                "INSERT INTO user_session (token_hash, csrf_hash, user_id, amr, idp, expires_at) "
+                "VALUES (:t, :c, :u, :a, :idp, now() + make_interval(mins => :ttl))"
             ),
             {
                 "t": session_hash,
                 "c": csrf_hash,
                 "u": user_id,
                 "a": list(ident.amr),
+                "idp": ident.idp,
                 "ttl": settings.session_ttl_minutes,
             },
         )
-    audit_in_member_orgs(engine, user_id, "auth.login", {"amr": list(ident.amr)})
+    detail: dict[str, object] = {"amr": list(ident.amr)}
+    if ident.idp:
+        detail["idp"] = ident.idp
+    audit_in_member_orgs(engine, user_id, "auth.login", detail)
     response = RedirectResponse(f"{settings.public_url}{login_row.next_path}", status_code=303)
     max_age = int(timedelta(minutes=settings.session_ttl_minutes).total_seconds())
     response.set_cookie(

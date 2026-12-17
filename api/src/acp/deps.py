@@ -38,6 +38,8 @@ class Principal:
     user_id: uuid.UUID
     session_id: uuid.UUID
     amr: tuple[str, ...]
+    # Keycloak identity provider of the login (company SAML), if brokered (ADR-0023).
+    idp: str | None = None
 
 
 def check_origin(request: Request, settings: Settings) -> None:
@@ -64,7 +66,7 @@ def principal(
     with scoped_session(engine, session_hash=token_hash) as s:
         row = s.execute(
             text(
-                "SELECT id, user_id, amr, csrf_hash FROM user_session "
+                "SELECT id, user_id, amr, idp, csrf_hash FROM user_session "
                 "WHERE token_hash = :h AND revoked_at IS NULL AND expires_at > now()"
             ),
             {"h": token_hash},
@@ -81,7 +83,7 @@ def principal(
         raise problem(401, "unauthenticated")
     if request.method in UNSAFE and not matches(request.headers.get(CSRF_HEADER), row.csrf_hash):
         raise problem(403, "csrf_rejected")
-    return Principal(user_id=row.user_id, session_id=row.id, amr=tuple(row.amr))
+    return Principal(user_id=row.user_id, session_id=row.id, amr=tuple(row.amr), idp=row.idp)
 
 
 @dataclass(frozen=True)
@@ -117,14 +119,21 @@ def org_context(
     with scoped_session(engine, user_id=who.user_id, org_id=org_id) as s:
         row = s.execute(
             text(
-                "SELECT m.role, o.mfa_required FROM membership m "
-                "JOIN organization o ON o.id = m.org_id "
+                "SELECT m.role, o.mfa_required, s.idp_alias, s.required AS sso_required, "
+                "s.idp_mfa FROM membership m JOIN organization o ON o.id = m.org_id "
+                "LEFT JOIN org_sso s ON s.org_id = o.id "
                 "WHERE m.org_id = :o AND m.user_id = :u AND m.status = 'active'"
             ),
             {"o": org_id, "u": who.user_id},
         ).one_or_none()
         if row is not None:
-            if row.mfa_required and not has_mfa(who, settings):
+            via_sso = row.idp_alias is not None and who.idp == row.idp_alias
+            if row.sso_required and not via_sso:
+                raise problem(403, "sso_required")
+            # The company IdP's MFA counts only for its own organization, and only if the
+            # contract says it enforces MFA (org_sso.idp_mfa, set by the operator).
+            mfa = has_mfa(who, settings) or (via_sso and row.idp_mfa)
+            if row.mfa_required and not mfa:
                 raise problem(403, "mfa_required")
             yield OrgContext(org_id=org_id, user_id=who.user_id, role=Role(row.role), db=s)
             return

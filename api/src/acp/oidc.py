@@ -29,6 +29,8 @@ class Identity:
     email_verified: bool
     name: str
     amr: tuple[str, ...]
+    # Keycloak identity provider that brokered the login (company SAML), if any (ADR-0023).
+    idp: str | None = None
 
 
 def pkce_pair() -> tuple[str, str]:
@@ -81,7 +83,9 @@ class OidcClient:
             self._jwks_at = time.monotonic()
         return self._jwks
 
-    def authorization_url(self, state: str, nonce: str, code_challenge: str) -> str:
+    def authorization_url(
+        self, state: str, nonce: str, code_challenge: str, idp_hint: str | None = None
+    ) -> str:
         params = {
             "response_type": "code",
             "client_id": self.client_id,
@@ -92,6 +96,9 @@ class OidcClient:
             "code_challenge": code_challenge,
             "code_challenge_method": "S256",
         }
+        if idp_hint:
+            # Keycloak skips its own login form and goes straight to the company's IdP.
+            params["kc_idp_hint"] = idp_hint
         return f"{self.metadata()['authorization_endpoint']}?{urlencode(params)}"
 
     def exchange(self, code: str, code_verifier: str, nonce: str) -> Identity:
@@ -144,6 +151,7 @@ class OidcClient:
         if not isinstance(email, str) or "@" not in email:
             raise OidcError("email claim required")
         amr = claims.get("amr") or []
+        idp = claims.get("idp")
         return Identity(
             issuer=str(claims["iss"]).rstrip("/"),
             subject=str(claims["sub"]),
@@ -151,4 +159,5 @@ class OidcClient:
             email_verified=claims.get("email_verified") is True,
             name=str(claims.get("name") or "")[:200],
             amr=tuple(str(a) for a in amr) if isinstance(amr, list) else (),
+            idp=idp[:64] if isinstance(idp, str) and idp else None,
         )

@@ -20,6 +20,7 @@ export const enUS: Messages = {
     retry: "Retry",
   },
   overview: {
+    recent: "Recent activity", recentAll: "See the full audit trail",
     title: "Overview",
     intro: "Actual state of platform capabilities in this environment.",
     capabilities: "Capabilities",

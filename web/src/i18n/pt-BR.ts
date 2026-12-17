@@ -18,6 +18,7 @@ export const ptBR = {
     retry: "Tentar novamente",
   },
   overview: {
+    recent: "Atividade recente", recentAll: "Ver toda a auditoria",
     title: "Visão geral",
     intro: "Estado real das capacidades da plataforma neste ambiente.",
     capabilities: "Capacidades",

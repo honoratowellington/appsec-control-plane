@@ -12,7 +12,7 @@ const PAGE = 50;
 export const AUDIT_FAMILIES = ["auth", "member", "invitation", "system", "asset", "policy", "code", "finding", "org", "consultant"] as const;
 
 /** Readable name for an audit action; unknown actions fall back to their code. */
-function useActionLabel() {
+export function useActionLabel() {
   const { t, i18n } = useTranslation();
   return (action: string) => {
     const key = `audit.actions.${action.replace(/\./g, "_")}`;

@@ -1,18 +1,21 @@
 # Roteiro da POC — AppSec Control Plane v0.3
 
-Versão 1, 16/12/2026. Documento para o cliente e para nós. Escrito para ler no celular.
+Versão 2, 16/12/2026 (inclui análise de código). Documento para o cliente e para nós. Escrito para ler no celular.
 
 ## O que é esta POC
 
-Duas semanas para o cliente organizar as aplicações dele na plataforma e dizer se a base serve: equipe, papéis, inventário de sistemas e políticas de segurança.
+Duas semanas para o cliente usar a plataforma inteira e dizer se ela serve: equipe, papéis, inventário de sistemas, políticas e **análise de código de um repositório**. O cliente tem acesso a todas as funcionalidades; o limite da POC é **1 repositório** analisado.
 
-**O que a v0.3 ainda não faz:** não analisa código, não conecta ao GitHub ou GitLab, não roda scanner e não bloqueia merge. As políticas ficam em modo monitor. Por isso a POC **não pede acesso ao código-fonte** do cliente. Ela avalia a fundação sobre a qual a análise vai rodar nas próximas versões.
+**Como a análise funciona:** a CI do próprio cliente roda Semgrep (código), Gitleaks (segredos) e Trivy (dependências e IaC) e envia só o relatório (SARIF). **O código-fonte não sai da CI do cliente** e a plataforma não guarda trechos de código nem o valor de segredos. Guia em `docs/integracao/ANALISE-DE-CODIGO.md`.
+
+**O que ainda não faz:** não conecta direto ao GitHub ou GitLab (a CI envia), não comenta em pull request e não bloqueia merge. As políticas ficam em modo monitor.
 
 ## Quem participa
 
 - **Patrocinador do cliente:** decide no fim se a POC passou.
 - **Administrador do cliente:** cria a organização e convida a equipe.
-- **1 pessoa de AppSec ou tech lead:** cadastra sistemas e políticas.
+- **1 pessoa de AppSec ou tech lead:** cadastra sistemas e políticas e conecta o repositório.
+- **Quem cuida da CI do repositório:** cola o workflow e o segredo (10 minutos).
 - **1 ou 2 desenvolvedores:** conferem o que enxergam.
 - **Nós:** suporte, consultor de AppSec e operação.
 
@@ -53,41 +56,56 @@ Cada passo leva de 10 a 30 minutos. A Central de ajuda, dentro do produto, expli
 - Mude a política de um sistema crítico, por exemplo só Critical em `main`.
 - **Confira:** o detalhe do sistema mostra a política efetiva e a origem dela. O histórico guarda cada versão.
 
-### 6. Testar o escopo do desenvolvedor
+### 6. Conectar o repositório à análise de código
+- Em Análise de código, escolha o repositório (o mesmo do passo 4), confirme a branch padrão e gere o token.
+- Crie o segredo `ACP_INGEST_TOKEN` no repositório e cole o workflow mostrado na tela. Faça push na branch padrão.
+- Sem mexer na CI ainda? Use **Enviar arquivo SARIF** com um relatório gerado na sua máquina.
+- **Confira:** a tela mostra "1 de 1 em uso" e a análise recebida; o repositório aparece como "Monitorado" no Inventário.
+
+### 7. Tratar as vulnerabilidades
+- Em Vulnerabilidades, filtre por severidade e abra as Críticas e Altas.
+- Corrija uma de verdade e faça push. Marque outra como falso positivo ou risco aceito, com motivo.
+- **Confira:** a corrigida some das abertas sozinha na próxima análise; a triagem guarda nome, data e motivo; o detalhe do sistema mostra as vulnerabilidades dos repositórios dele.
+
+### 8. Testar o escopo do desenvolvedor
 - Atribua um sistema ao Desenvolvedor.
 - Ele entra e usa a busca (Ctrl+K).
-- **Confira:** ele só vê os sistemas atribuídos e não consegue editar nada administrativo.
+- **Confira:** ele só vê os sistemas atribuídos (e as vulnerabilidades dos repositórios deles) e não consegue editar nada administrativo nem fazer triagem.
 
-### 7. Dar acesso ao consultor
+### 9. Dar acesso ao consultor
 - O Administrador concede acesso ao nosso consultor em Administração > Consultores externos, com prazo de 7 dias.
 - Depois, revoga.
 - **Confira:** o aviso de acesso aparece enquanto o consultor está dentro, e a revogação corta na hora.
 
-### 8. Conferir a auditoria
+### 10. Conferir a auditoria
 - O Administrador ou Auditor abre Evidências e auditoria.
-- **Confira:** cada convite, mudança de papel, política e acesso do consultor está registrado com autor e data.
+- **Confira:** cada convite, mudança de papel, política, conexão de repositório, análise recebida, triagem e acesso do consultor está registrado com autor e data.
 
 ## Critérios de sucesso
 
-A POC passa se o patrocinador responder **sim** a pelo menos 6 dos 8 itens, incluindo obrigatoriamente os itens 1 e 2.
+A POC passa se o patrocinador responder **sim** a pelo menos 7 dos 10 itens, incluindo obrigatoriamente os itens 1, 2 e 9.
 
 1. Nenhum usuário viu dado de outro cliente nem de sistema fora do seu escopo.
 2. Login com MFA funcionou para toda a equipe.
 3. A equipe cadastrou sistemas e ativos reais sem precisar da nossa ajuda para a maioria dos passos.
 4. O inventário reflete como a empresa enxerga as próprias aplicações.
-5. As políticas definidas são as que a empresa gostaria de aplicar quando a análise de código existir.
+5. As políticas definidas são as que a empresa gostaria de aplicar.
 6. A auditoria responde "quem fez o quê e quando" sem planilha à parte.
 7. O acesso do consultor ficou claro e sob controle do cliente.
 8. A interface é clara em português, no computador e no celular.
+9. A análise encontrou vulnerabilidades reais e relevantes no repositório, sem o código sair da CI.
+10. A equipe conseguiu priorizar, corrigir e fazer triagem sem planilha à parte.
 
-Também anotamos, sem peso na decisão: tempo até o primeiro sistema cadastrado, número de pedidos de suporte e o que faltou para o cliente usar no dia a dia.
+Também anotamos, sem peso na decisão: tempo até o primeiro sistema cadastrado, tempo até a primeira análise recebida, falsos positivos por scanner, número de pedidos de suporte e o que faltou para o cliente usar no dia a dia.
 
 ## Limitações conhecidas
 
 Conte isso ao cliente na reunião de abertura.
 
-- Sem análise de código, scanners, achados ou bloqueio de merge. Isso vem nas próximas versões.
-- Sem integração com GitHub, GitLab, Jira ou CI. Tudo é cadastrado à mão.
+- Análise de código de **1 repositório**, pela CI do cliente. Sem integração direta com GitHub ou GitLab, sem comentário em pull request e sem bloqueio de merge.
+- Só a branch padrão abre e fecha vulnerabilidades. Análises de pull request ficam para depois.
+- O resultado vem da CI do cliente e não é atestado por nós.
+- Sem integração com Jira. Sistemas e ativos são cadastrados à mão.
 - Sem importação em massa. Para mais de 10 sistemas, cadastre só uma amostra.
 - Sem exclusão de organização pelo próprio cliente. A exclusão no fim é feita por nós.
 - Sem relatórios exportáveis, métricas, cobrança ou notificações por e-mail.
@@ -104,4 +122,6 @@ Vem dos riscos de `docs/FECHAMENTO-v0.3.md`. Não abra a POC sem estes itens.
 - [ ] Senhas e segredos fora do repositório; credenciais do migrator fora da máquina da aplicação.
 - [ ] Backup diário cifrado fora da máquina e um restore de teste nesse ambiente.
 - [ ] Canal de incidentes combinado com o cliente (nome, e-mail e telefone dos dois lados).
+- [ ] Repositório da POC escolhido pelo cliente e CI dele com saída HTTPS para o domínio da plataforma.
+- [ ] Envio de SARIF testado no ambiente da POC (envio manual na tela e um `curl` com token).
 - [ ] Termo da POC assinado (`docs/poc/TERMO-POC.md`).

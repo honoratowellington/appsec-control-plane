@@ -10,6 +10,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from acp import (
     __version__,
     auth_routes,
+    code_routes,
     consultant_routes,
     demo_routes,
     inventory_routes,
@@ -47,10 +48,17 @@ class Meta(BaseModel):
     capabilities: list[Capability]
 
 
-# Honest capability report (ADR-0004, ADR-0008): nothing external is wired in v0.3.
+# Honest capability report (ADR-0004, ADR-0008, ADR-0021): only SARIF import from the
+# customer's CI exists; nothing else external is wired.
 CAPABILITIES = [
     Capability(id="scm.github", state="not_available", note="GitHub App planned for v0.4"),
-    Capability(id="scanners", state="not_available", note="Trusted runner planned for v0.4"),
+    Capability(
+        id="scanners",
+        # Available: each organization connects its repository from its own CI.
+        state="not_connected",
+        note="SARIF import from the customer's CI (Semgrep, Gitleaks, Trivy); the platform "
+        "never clones nor runs code (ADR-0021)",
+    ),
     Capability(
         id="policy.enforcement",
         state="not_available",
@@ -100,6 +108,8 @@ def create_app(
     app.include_router(search_routes.router)
     app.include_router(consultant_routes.router)
     app.include_router(platform_routes.router)
+    app.include_router(code_routes.router)
+    app.include_router(code_routes.ingest_router)
 
     @app.get("/health", response_model=Health)
     def health() -> Health:

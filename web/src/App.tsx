@@ -7,6 +7,9 @@ import { MODULES } from "./modules";
 import { Admin } from "./pages/Admin";
 import { OwnerConsole } from "./owner/OwnerConsole";
 import { Audit } from "./pages/Audit";
+import { CodeAnalysis } from "./pages/CodeAnalysis";
+import { FindingDetail } from "./pages/FindingDetail";
+import { Findings } from "./pages/Findings";
 import { Consultant } from "./pages/Consultant";
 import { GettingStarted } from "./pages/GettingStarted";
 import { Help } from "./pages/Help";
@@ -25,6 +28,7 @@ import { AppShell } from "./shell/AppShell";
 
 const REAL_PAGES: Record<string, () => React.JSX.Element | null> = {
   admin: Admin, audit: Audit, systems: Systems, inventory: Inventory, policies: Policies, help: Help,
+  findings: Findings, scans: CodeAnalysis,
 };
 
 export function App() {
@@ -55,6 +59,7 @@ export function App() {
         <Route path="/help/:id" element={<Help />} />
         <Route path="/invite" element={<Invite />} />
         <Route path="/systems/:id" element={<SystemDetail />} />
+        <Route path="/findings/:id" element={<FindingDetail />} />
         {MODULES.filter((m) => m.id !== "overview").map((m) => {
           const Page = REAL_PAGES[m.id];
           return <Route key={m.id} path={m.path} element={Page ? <Page /> : <ModulePage module={m} />} />;

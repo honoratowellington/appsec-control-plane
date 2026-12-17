@@ -23,7 +23,17 @@ from typing import Any
 from sqlalchemy import Connection, create_engine, text
 
 APPEND_ONLY = ("audit_event", "system_owner_event", "policy_version", "platform_audit_event")
-TENANT_TABLES = ("organization", "membership", "system", "asset", "audit_event", "policy_version")
+TENANT_TABLES = (
+    "organization",
+    "membership",
+    "system",
+    "asset",
+    "audit_event",
+    "policy_version",
+    "finding",
+    "scan",
+    "ingest_token",
+)
 
 
 def _tables(c: Connection) -> list[str]:

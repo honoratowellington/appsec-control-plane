@@ -39,8 +39,10 @@ def test_untrusted_host_rejected() -> None:
 def test_meta_reports_no_external_capability_and_no_merge_authority() -> None:
     body = client().get("/v1/meta").json()
     assert body["merge_authorization"] == "disabled"
-    assert body["capabilities"]
-    assert all(c["state"] == "not_available" for c in body["capabilities"])
+    states = {c["id"]: c["state"] for c in body["capabilities"]}
+    # Only SARIF import from the customer's CI exists (ADR-0021); nothing else is wired.
+    assert states.pop("scanners") == "not_connected"
+    assert states and all(s == "not_available" for s in states.values())
 
 
 def test_api_docs_disabled_outside_development() -> None:

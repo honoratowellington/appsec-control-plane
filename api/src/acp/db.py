@@ -22,6 +22,7 @@ ALLOWED_KEYS = frozenset(
         "oidc_iss",
         "oidc_sub",
         "invite_hash",
+        "ingest_hash",
         "platform",
     }
 )

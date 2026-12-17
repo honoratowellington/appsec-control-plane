@@ -36,3 +36,22 @@ export function Stat({ label, value, hint }: { label: string; value: number; hin
     </div>
   );
 }
+
+const SEV_TONE: Record<string, string> = {
+  critical: "badge--danger", high: "badge--warn", medium: "badge--info", low: "badge--muted", info: "badge--outline",
+};
+
+export function SevBadge({ value }: { value: string }) {
+  const { t } = useTranslation();
+  return <span className={`badge ${SEV_TONE[value] ?? "badge--muted"}`}>{t(`code.severity.${value}`)}</span>;
+}
+
+export function FindingStatusBadge({ value }: { value: string }) {
+  const { t } = useTranslation();
+  const tone = value === "open" ? "badge--warn" : value === "fixed" ? "badge--info" : "badge--muted";
+  return <span className={`badge ${tone}`}>{t(`code.status.${value}`)}</span>;
+}
+
+export function fmtDate(value: string | null | undefined, lang: string): string {
+  return value ? new Date(value).toLocaleString(lang) : "";
+}

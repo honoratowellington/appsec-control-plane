@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { CAN, type InventorySummary, type Member, type Policy } from "../api";
+import { CAN, type CodeSummary, type InventorySummary, type Member, type Policy } from "../api";
 import { useSession } from "../session";
 import { useApi } from "../useApi";
 
@@ -20,6 +20,7 @@ export function GettingStarted() {
   const [members] = useApi<Member[]>(show ? `${base}/members` : null);
   const [summary] = useApi<InventorySummary>(show ? `${base}/inventory/summary` : null);
   const [policies] = useApi<Policy[]>(show ? `${base}/policies` : null);
+  const [code] = useApi<CodeSummary>(show ? `${base}/code/summary` : null);
   if (!show) return null;
   const steps: Step[] = [
     { id: "org", done: true, to: "/admin" },
@@ -28,6 +29,7 @@ export function GettingStarted() {
     { id: "classify", done: state<InventorySummary>(summary, (d) => d.systems_active > 0 && d.systems_unclassified === 0), to: "/systems" },
     { id: "assets", done: state<InventorySummary>(summary, (d) => d.assets_unique > 0 && d.assets_unlinked === 0), to: "/inventory" },
     { id: "policy", done: state<Policy[]>(policies, (d) => d.some((p) => p.scope_type === "org")), to: "/policies" },
+    { id: "code", done: state<CodeSummary>(code, (d) => d.repositories_active > 0 && d.last_scan_at !== null), to: "/scans" },
   ];
   const done = steps.filter((x) => x.done === true).length;
   if (done === steps.length) return null;

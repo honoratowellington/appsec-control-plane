@@ -36,8 +36,9 @@ const pt: Article[] = [
         "Em Inventário, registre repositórios, componentes, aplicações e APIs. Depois vincule cada ativo aos sistemas a que pertence.",
         "No detalhe do sistema, atribua os desenvolvedores. Eles só enxergam sistemas atribuídos.",
         "Na Central de políticas, aplique o template recomendado e ajuste por sistema se precisar.",
+        "Em Análise de código, conecte um repositório e cole o workflow na CI dele. As vulnerabilidades aparecem em Vulnerabilidades.",
       ] },
-      { note: "A conexão com GitHub e os scanners chegam na v0.4. Até lá, todos os ativos aparecem como \"Não monitorado\" e nenhum merge é bloqueado." },
+      { note: "Os scanners rodam na sua CI e só o relatório chega aqui. Nenhum merge é bloqueado nesta versão." },
       { links: [{ to: "/admin", label: "Abrir Administração" }, { to: "/systems", label: "Abrir Sistemas" }, { to: "/policies", label: "Abrir Central de políticas" }] },
     ],
   },
@@ -46,9 +47,9 @@ const pt: Article[] = [
     summary: "O que cada papel pode ver e fazer. O servidor confere em toda requisição.",
     blocks: [
       { table: { head: ["Papel", "Pode", "Não pode"], rows: [
-        ["Administrador", "Gerenciar membros, convites, MFA, sistemas, inventário e políticas; ler auditoria", "Remover o último administrador"],
-        ["AppSec", "Gerenciar sistemas, inventário e políticas; ler membros e auditoria", "Mudar papéis, convidar ou mudar MFA"],
-        ["Desenvolvedor", "Ler sistemas atribuídos, seus ativos e políticas", "Ver sistemas fora da atribuição ou editar"],
+        ["Administrador", "Gerenciar membros, convites, MFA, sistemas, inventário, políticas e análise de código; triar vulnerabilidades; ler auditoria", "Remover o último administrador"],
+        ["AppSec", "Gerenciar sistemas, inventário, políticas e análise de código; triar vulnerabilidades; ler membros e auditoria", "Mudar papéis, convidar ou mudar MFA"],
+        ["Desenvolvedor", "Ler sistemas atribuídos, seus ativos, políticas e vulnerabilidades", "Ver sistemas fora da atribuição, editar ou triar"],
         ["Auditor", "Ler tudo da organização, inclusive auditoria", "Alterar qualquer dado"],
         ["Faturamento", "Acessar a organização", "Ver sistemas, inventário, políticas ou auditoria"],
       ] } },
@@ -144,6 +145,28 @@ const pt: Article[] = [
     ],
   },
   {
+    id: "code", title: "Análise de código e vulnerabilidades", roles: ["org_admin", "appsec", "developer", "auditor"],
+    summary: "Como conectar o repositório, o que chega à plataforma e como tratar cada vulnerabilidade.",
+    blocks: [
+      { p: "A CI do seu repositório roda Semgrep (código), Gitleaks (segredos) e Trivy (dependências e IaC) e envia o relatório SARIF com um token de envio. Seu código não sai da CI." },
+      { ol: [
+        "Em Análise de código, escolha o repositório do inventário e confirme a branch padrão.",
+        "Copie o token (aparece uma vez) e crie o segredo ACP_INGEST_TOKEN no repositório.",
+        "Cole o workflow mostrado na tela em .github/workflows e faça push na branch padrão.",
+        "Abra Vulnerabilidades. Comece pelas Críticas e Altas.",
+      ] },
+      { ul: [
+        "Não guardamos trechos de código, o valor de segredos encontrados nem o relatório original.",
+        "Só a branch padrão abre e fecha vulnerabilidades. Se um scanner deixa de encontrar, fica Corrigida; se volta, reabre.",
+        "Risco aceito e falso positivo exigem motivo e ficam na auditoria. Só Administrador e AppSec fazem triagem.",
+        "Desenvolvedores veem as vulnerabilidades dos repositórios dos sistemas atribuídos a eles.",
+        "Na POC o limite é 1 repositório, com todas as funcionalidades. Desconectar libera a vaga e mantém o histórico.",
+      ] },
+      { note: "O resultado vem da sua CI e não é atestado pela plataforma. Por isso ele nunca libera nem bloqueia merge." },
+      { links: [{ to: "/scans", label: "Abrir Análise de código" }, { to: "/findings", label: "Abrir Vulnerabilidades" }] },
+    ],
+  },
+  {
     id: "troubleshooting", title: "Solução de problemas", roles: ALL,
     summary: "Mensagens comuns e o que fazer.",
     blocks: [
@@ -154,7 +177,9 @@ const pt: Article[] = [
         ["Sessão desatualizada. Recarregue a página", "Recarregue. Se persistir, saia e entre de novo."],
         ["Esta organização exige segundo fator", "Entre novamente usando MFA no seu provedor de identidade."],
         ["Não foi possível carregar", "Verifique se a API local está em execução e tente novamente."],
-        ["Ativos como \"Não monitorado\"", "Esperado nesta versão. A conexão com o SCM chega na v0.4."],
+        ["Ativos como \"Não monitorado\"", "Esperado até a CI enviar a primeira análise do repositório (Análise de código)."],
+        ["Seu plano já usa todos os repositórios", "Na POC é 1 repositório. Desconecte o atual em Análise de código para conectar outro."],
+        ["A CI recebe 401 ao enviar", "Token errado ou trocado. Gere outro em Análise de código e atualize o segredo ACP_INGEST_TOKEN."],
       ] } },
     ],
   },
@@ -163,8 +188,8 @@ const pt: Article[] = [
     summary: "O que esta versão faz e o que ainda é planejado.",
     blocks: [
       { ul: [
-        "Disponível: organização, membros e papéis, MFA, auditoria, sistemas, inventário, Central de políticas (monitor) e Central de ajuda.",
-        "Planejado: conexão com GitHub e scanners (v0.4), aprovações, riscos e bloqueio de merge (v0.5), remediação e métricas (v0.6), maturidade (v0.7).",
+        "Disponível: organização, membros e papéis, MFA, auditoria, sistemas, inventário, Central de políticas (monitor), análise de código pela CI (Semgrep, Gitleaks, Trivy) com triagem, e Central de ajuda.",
+        "Planejado: integração direta com GitHub e comentários em pull request (v0.4), aprovações, riscos e bloqueio de merge (v0.5), remediação e métricas (v0.6), maturidade (v0.7).",
         "Módulos planejados aparecem com a versão prevista e sem dados fictícios.",
         "Limites: até 5 organizações criadas por usuário, até 200 convites pendentes por organização, lista de ativos com até 500 itens por consulta, busca global com até 8 resultados por tipo.",
         "Toda a interface está em português do Brasil e inglês dos EUA.",
@@ -186,8 +211,9 @@ const en: Article[] = [
         "In Inventory, register repositories, components, applications and APIs. Then link each asset to the systems it belongs to.",
         "On the system page, assign developers. They only see systems assigned to them.",
         "In the Policy Center, apply the recommended template and adjust per system if needed.",
+        "In Code analysis, connect a repository and paste the workflow into its CI. Vulnerabilities show up in Vulnerabilities.",
       ] },
-      { note: "The GitHub connection and scanners arrive in v0.4. Until then every asset shows as \"Not monitored\" and no merge is blocked." },
+      { note: "The scanners run in your CI and only the report comes here. No merge is blocked in this version." },
       { links: [{ to: "/admin", label: "Open Administration" }, { to: "/systems", label: "Open Systems" }, { to: "/policies", label: "Open Policy Center" }] },
     ],
   },
@@ -196,9 +222,9 @@ const en: Article[] = [
     summary: "What each role can see and do. The server checks every request.",
     blocks: [
       { table: { head: ["Role", "Can", "Cannot"], rows: [
-        ["Administrator", "Manage members, invitations, MFA, systems, inventory and policies; read audit", "Remove the last administrator"],
-        ["AppSec", "Manage systems, inventory and policies; read members and audit", "Change roles, invite or change MFA"],
-        ["Developer", "Read assigned systems, their assets and policies", "See systems outside the assignment or edit"],
+        ["Administrator", "Manage members, invitations, MFA, systems, inventory, policies and code analysis; triage vulnerabilities; read audit", "Remove the last administrator"],
+        ["AppSec", "Manage systems, inventory, policies and code analysis; triage vulnerabilities; read members and audit", "Change roles, invite or change MFA"],
+        ["Developer", "Read assigned systems, their assets, policies and vulnerabilities", "See systems outside the assignment, edit or triage"],
         ["Auditor", "Read everything in the organization, including audit", "Change any data"],
         ["Billing", "Access the organization", "See systems, inventory, policies or audit"],
       ] } },
@@ -294,6 +320,28 @@ const en: Article[] = [
     ],
   },
   {
+    id: "code", title: "Code analysis and vulnerabilities", roles: ["org_admin", "appsec", "developer", "auditor"],
+    summary: "How to connect the repository, what reaches the platform and how to handle each vulnerability.",
+    blocks: [
+      { p: "Your repository's CI runs Semgrep (code), Gitleaks (secrets) and Trivy (dependencies and IaC) and sends the SARIF report with an upload token. Your code never leaves CI." },
+      { ol: [
+        "In Code analysis, pick the repository from the inventory and confirm the default branch.",
+        "Copy the token (shown once) and create the ACP_INGEST_TOKEN secret in the repository.",
+        "Paste the workflow shown on screen into .github/workflows and push to the default branch.",
+        "Open Vulnerabilities. Start with Critical and High.",
+      ] },
+      { ul: [
+        "We do not store code excerpts, the value of secrets found, nor the original report.",
+        "Only the default branch opens and closes vulnerabilities. If a scanner stops finding one, it becomes Fixed; if it comes back, it reopens.",
+        "Risk accepted and false positive need a reason and go to the audit log. Only Administrators and AppSec triage.",
+        "Developers see vulnerabilities of the repositories in the systems assigned to them.",
+        "In the POC the limit is 1 repository, with every feature. Disconnecting frees the slot and keeps history.",
+      ] },
+      { note: "Results come from your CI and are not attested by the platform. That is why they never allow nor block a merge." },
+      { links: [{ to: "/scans", label: "Open Code analysis" }, { to: "/findings", label: "Open Vulnerabilities" }] },
+    ],
+  },
+  {
     id: "troubleshooting", title: "Troubleshooting", roles: ALL,
     summary: "Common messages and what to do.",
     blocks: [
@@ -304,7 +352,9 @@ const en: Article[] = [
         ["Session out of date. Reload the page", "Reload. If it persists, sign out and back in."],
         ["This organization requires a second factor", "Sign in again using MFA at your identity provider."],
         ["Could not load", "Check that the local API is running and try again."],
-        ["Assets shown as \"Not monitored\"", "Expected in this version. The SCM connection arrives in v0.4."],
+        ["Assets shown as \"Not monitored\"", "Expected until CI sends the repository's first analysis (Code analysis)."],
+        ["Your plan already uses every repository", "The POC allows 1 repository. Disconnect the current one in Code analysis to connect another."],
+        ["CI gets 401 when sending", "Wrong or replaced token. Create a new one in Code analysis and update the ACP_INGEST_TOKEN secret."],
       ] } },
     ],
   },
@@ -313,8 +363,8 @@ const en: Article[] = [
     summary: "What this version does and what is still planned.",
     blocks: [
       { ul: [
-        "Available: organization, members and roles, MFA, audit, systems, inventory, Policy Center (monitor) and Help Center.",
-        "Planned: GitHub connection and scanners (v0.4), approvals, risks and merge blocking (v0.5), remediation and metrics (v0.6), maturity (v0.7).",
+        "Available: organization, members and roles, MFA, audit, systems, inventory, Policy Center (monitor), code analysis from CI (Semgrep, Gitleaks, Trivy) with triage, and Help Center.",
+        "Planned: direct GitHub integration and pull request comments (v0.4), approvals, risks and merge blocking (v0.5), remediation and metrics (v0.6), maturity (v0.7).",
         "Planned modules show their target version and no made-up data.",
         "Limits: up to 5 organizations created per user, up to 200 pending invitations per organization, asset list up to 500 items per query, global search up to 8 results per type.",
         "The whole interface is available in Brazilian Portuguese and US English.",

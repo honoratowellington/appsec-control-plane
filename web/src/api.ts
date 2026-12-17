@@ -75,6 +75,9 @@ export const CAN = {
   readInventory: (r: RoleName) => r !== "billing",
   readPolicy: (r: RoleName) => r !== "billing",
   managePolicy: (r: RoleName) => r === "org_admin" || r === "appsec",
+  readFindings: (r: RoleName) => r !== "billing",
+  triageFindings: (r: RoleName) => r === "org_admin" || r === "appsec",
+  manageCode: (r: RoleName) => r === "org_admin" || r === "appsec",
 };
 
 export type Criticality = "unclassified" | "low" | "medium" | "high" | "critical";
@@ -163,6 +166,8 @@ export interface PlatformCustomer {
   org_id: string; name: string; created_at: string; mfa_required: boolean; members_active: number;
   systems_active: number; assets_active: number; last_activity_at: string | null;
   active_consultant_grants: number; contract: Contract | null;
+  code_repositories_active: number; findings_open: number; max_code_repositories: number;
+  entitlement_version: number;
 }
 export interface PlatformOverview {
   api_version: string; schema_version: string; database: "ok"; customers: number;
@@ -176,3 +181,61 @@ export interface PortfolioEntry {
   created_at: string; expires_at: string;
 }
 export interface PlatformAuditEvent { id: number; actor: string; action: string; target: string | null; detail: Record<string, unknown>; occurred_at: string }
+
+/* Code analysis (ADR-0021): SARIF from the customer's CI, never a merge authorization. */
+export type FindingSeverity = "critical" | "high" | "medium" | "low" | "info";
+export const FINDING_SEVERITIES: FindingSeverity[] = ["critical", "high", "medium", "low", "info"];
+export type FindingCategory = "sast" | "secrets" | "sca" | "iac";
+export const FINDING_CATEGORIES: FindingCategory[] = ["sast", "secrets", "sca", "iac"];
+export type FindingStatus = "open" | "fixed" | "accepted_risk" | "false_positive";
+export type SeverityCounts = Record<FindingSeverity, number>;
+export interface CodeSummary {
+  max_repositories: number; repositories_active: number; open: SeverityCounts;
+  open_by_category: Record<FindingCategory, number>; last_scan_at: string | null;
+  merge_authorization: "disabled";
+}
+export interface CodeRepository {
+  id: string; asset_id: string; asset_name: string; external_id: string; default_branch: string;
+  enabled_at: string; last_scan_at: string | null; version: number;
+  token: { prefix: string; created_at: string; last_used_at: string | null } | null;
+  open: SeverityCounts; systems: { id: string; name: string }[];
+}
+export interface CodeRepositoryWithToken extends CodeRepository { ingest_token: string }
+export interface Scan {
+  id: string; code_repository_id: string; asset_name: string; tool: string; tool_version: string;
+  categories: FindingCategory[]; source: "ci" | "upload"; commit_sha: string | null; ref: string | null;
+  results_total: number; new_count: number; reopened_count: number; fixed_count: number; received_at: string;
+}
+export interface Finding {
+  id: string; asset_id: string; asset_name: string; tool: string; category: FindingCategory;
+  rule_id: string; title: string; severity: FindingSeverity; path: string; start_line: number | null;
+  status: FindingStatus; first_seen_at: string; last_seen_at: string; version: number;
+}
+export interface FindingPage { total: number; items: Finding[] }
+export interface FindingEvent {
+  kind: "detected" | "fixed" | "reopened" | "triaged"; from_status: string | null; to_status: FindingStatus;
+  reason: string | null; actor: string; actor_email: string | null; scan_id: string | null; occurred_at: string;
+}
+export interface FindingDetail extends Finding {
+  message: string; end_line: number | null; cwe: string[]; cve: string | null; package: string | null;
+  installed_version: string | null; fixed_version: string | null; help_uri: string | null;
+  fixed_at: string | null; triage_reason: string | null; triaged_by_email: string | null;
+  triaged_at: string | null; default_branch: string | null; systems: { id: string; name: string }[];
+  events: FindingEvent[];
+}
+
+/** POST a file's text as-is (a SARIF report), with the same CSRF handling as api(). */
+export async function uploadJson<T>(path: string, raw: string): Promise<T> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new ApiError(422, "sarif_invalid");
+  }
+  return api<T>("POST", path, parsed);
+}
+
+/** Where the customer's CI sends SARIF: same origin as the app, under /api. */
+export function ingestUrl(): string {
+  return `${window.location.origin}/api/v1/ingest/sarif`;
+}

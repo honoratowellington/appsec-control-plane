@@ -216,6 +216,7 @@ function CustomerDetail() {
           </header>
           <div className="grid grid--2">
             <ContractForm key={load.data.contract?.version ?? 0} c={load.data} onSaved={retry} />
+            <LimitsForm key={`l${load.data.entitlement_version}`} c={load.data} onSaved={retry} />
             <section className="card" aria-labelledby="usage-h">
               <h2 id="usage-h">{t("owner.usage")}</h2>
               <dl className="dl">
@@ -232,6 +233,37 @@ function CustomerDetail() {
         </>
       )}
     </>
+  );
+}
+
+function LimitsForm({ c, onSaved }: { c: PlatformCustomer; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const [max, setMax] = useState(String(c.max_code_repositories));
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await api("PUT", `/v1/platform/customers/${c.org_id}/entitlements`, {
+        base_version: c.entitlement_version, max_code_repositories: Number(max),
+      });
+      setMsg({ ok: true, text: t("owner.limitSaved") });
+      onSaved();
+    } catch (err) {
+      setMsg({ ok: false, text: errorText(err) });
+    }
+  }
+  return (
+    <form className="card form-grid" onSubmit={save} aria-labelledby="limits-h">
+      <h2 id="limits-h" className="field--full">{t("owner.limitsTitle")}</h2>
+      <p className="field--full small">{t("owner.codeUsage", {
+        used: c.code_repositories_active, max: c.max_code_repositories, open: c.findings_open,
+      })}</p>
+      <label className="field"><span>{t("owner.codeRepos")}</span>
+        <input type="number" min={0} max={1000} required value={max} onChange={(e) => setMax(e.target.value)} />
+        <small className="muted">{t("owner.limitHint")}</small></label>
+      {msg && <p role={msg.ok ? "status" : "alert"} className={`field--full ${msg.ok ? "small" : "state state--error"}`}>{msg.text}</p>}
+      <div className="field--full"><button type="submit" className="button button--primary">{t("common.save")}</button></div>
+    </form>
   );
 }
 

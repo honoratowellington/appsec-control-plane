@@ -56,8 +56,8 @@ describe("routing", () => {
   });
 
   it("labels not-yet-available modules as planned, without fake data", () => {
-    at("/findings");
-    expect(screen.getByText("Planejado para a versão 0.4")).toBeTruthy();
+    at("/metrics");
+    expect(screen.getByText("Planejado para a versão 0.6")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });
 
@@ -497,7 +497,7 @@ describe("M4: dialogs, global search, help, getting started", () => {
       [`GET ${O}/policies`]: [],
     });
     at("/", "appsec");
-    await waitFor(() => expect(screen.getByText("4 de 6 concluídos")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("4 de 7 concluídos")).toBeTruthy());
     const card = screen.getByRole("heading", { name: "Primeiros passos" }).closest("section")!;
     const policy = within(card).getByRole("link", { name: "Definir a política da organização" }).closest("li")!;
     expect(within(policy).getByText("Pendente")).toBeTruthy();
@@ -566,6 +566,7 @@ describe("M5: Owner console and consultant access", () => {
       org_id: "c1", name: "Synthetic Customer", created_at: "2026-12-01T00:00:00Z", mfa_required: true,
       members_active: 2, systems_active: 1, assets_active: 4, last_activity_at: null, active_consultant_grants: 0,
       contract: { status: "trial", plan: "pilot", starts_on: "2026-12-01", ends_on: null, notes: "", version: 3, updated_at: null },
+      code_repositories_active: 1, findings_open: 7, max_code_repositories: 1, entitlement_version: 0,
     };
     const calls = routes({
       "GET /api/v1/platform/customers/c1": customer,
@@ -575,10 +576,32 @@ describe("M5: Owner console and consultant access", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Synthetic Customer" })).toBeTruthy();
     expect(screen.getByText(/não liga nem desliga acesso/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Situação"), { target: { value: "active" } });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    const contract = screen.getByRole("heading", { name: "Contrato" }).closest("form")!;
+    fireEvent.click(within(contract).getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
     const body = JSON.parse(calls.find((c) => c.method === "PUT")!.body!);
     expect(body).toMatchObject({ base_version: 3, status: "active", plan: "pilot", ends_on: null });
+  });
+
+  it("sets the code repository limit per customer", async () => {
+    const customer = {
+      org_id: "c1", name: "Synthetic Customer", created_at: "2026-12-01T00:00:00Z", mfa_required: true,
+      members_active: 2, systems_active: 1, assets_active: 4, last_activity_at: null, active_consultant_grants: 0,
+      contract: null, code_repositories_active: 1, findings_open: 7, max_code_repositories: 1, entitlement_version: 0,
+    };
+    const calls = routes({
+      "GET /api/v1/platform/customers/c1": customer,
+      "PUT /api/v1/platform/customers/c1/entitlements": customer,
+    });
+    at("/owner/customers/c1", null, staff(["platform_owner"]));
+    expect(await screen.findByText("1 de 1 em uso · 7 vulnerabilidades abertas")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Repositórios com análise de código/), { target: { value: "3" } });
+    const form = screen.getByRole("heading", { name: "Limites do plano" }).closest("form")!;
+    fireEvent.click(within(form).getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith("/entitlements"))).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.path.endsWith("/entitlements"))!.body!)).toEqual({
+      base_version: 0, max_code_repositories: 3,
+    });
   });
 
   it("lets the Owner remove consultants but never other Owners from the UI", async () => {
@@ -656,6 +679,137 @@ describe("toasts (UX feedback)", () => {
     expect(region.textContent).toContain("Sistema “Checkout” criado.");
     fireEvent.click(screen.getByRole("button", { name: "Fechar aviso" }));
     expect(region.textContent).toBe("");
+  });
+});
+
+describe("code analysis (ADR-0021)", () => {
+  const ORG = "00000000-0000-4000-8000-000000000001";
+  const O = `/api/v1/orgs/${ORG}`;
+  /** Matches on method + path prefix so query strings do not need to be spelled out. */
+  function routes(table: Record<string, unknown>) {
+    const calls: { method: string; path: string; body?: string }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({ method, path: url, body: init?.body as string | undefined });
+      const key = Object.keys(table).sort((a, b) => b.length - a.length)
+        .find((k) => `${method} ${url}`.startsWith(k));
+      if (key === undefined) return new Response("{}", { status: 404 });
+      return new Response(JSON.stringify(table[key]), { status: 200 });
+    }));
+    return calls;
+  }
+  const zero = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+  const summary = (over: object = {}) => ({
+    max_repositories: 1, repositories_active: 1, open: { ...zero, critical: 1, high: 2 },
+    open_by_category: { sast: 2, secrets: 1, sca: 0, iac: 0 }, last_scan_at: "2026-12-16T10:00:00Z",
+    merge_authorization: "disabled", ...over,
+  });
+  const finding = {
+    id: "f1", asset_id: "a1", asset_name: "loja-web", tool: "gitleaks", category: "secrets",
+    rule_id: "generic-api-key", title: "Detected a Generic API Key", severity: "high", path: "config/settings.py",
+    start_line: 12, status: "open", first_seen_at: "2026-12-16T10:00:00Z", last_seen_at: "2026-12-16T10:00:00Z", version: 1,
+  };
+
+  it("lists findings by severity with a merge disclaimer and filters by severity", async () => {
+    const calls = routes({
+      [`GET ${O}/code/summary`]: summary(),
+      [`GET ${O}/findings`]: { total: 1, items: [finding] },
+    });
+    at("/findings", "developer");
+    expect(await screen.findByRole("link", { name: "Detected a Generic API Key" })).toBeTruthy();
+    expect(screen.getByText(/nunca liberam nem bloqueiam merge/)).toBeTruthy();
+    expect(screen.getByText("config/settings.py:12")).toBeTruthy();
+    expect(screen.getByText(/loja-web · gitleaks/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Gerenciar repositório" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /Críticas abertas/ }));
+    await waitFor(() => expect(calls.some((c) => c.path.includes("severity=critical"))).toBe(true));
+  });
+
+  it("points managers to connect a repository when none is connected", async () => {
+    routes({
+      [`GET ${O}/code/summary`]: summary({ repositories_active: 0, open: zero, last_scan_at: null }),
+      [`GET ${O}/findings`]: { total: 0, items: [] },
+    });
+    at("/findings", "appsec");
+    expect(await screen.findByText("Nenhum repositório conectado")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Conectar repositório" }).getAttribute("href")).toBe("/scans");
+  });
+
+  it("triages with a reason and shows that secrets keep no scanner message", async () => {
+    const detail = {
+      ...finding, message: "", end_line: 12, cwe: ["CWE-798"], cve: null, package: null, installed_version: null,
+      fixed_version: null, help_uri: null, fixed_at: null, triage_reason: null, triaged_by_email: null,
+      triaged_at: null, default_branch: "main", systems: [{ id: "s1", name: "Loja" }],
+      events: [{ kind: "detected", from_status: null, to_status: "open", reason: null, actor: "ingest_token:t1",
+        actor_email: null, scan_id: "sc1", occurred_at: "2026-12-16T10:00:00Z" }],
+    };
+    const calls = routes({
+      [`GET ${O}/findings/f1`]: detail,
+      [`POST ${O}/findings/f1/triage`]: { ...detail, status: "false_positive" },
+    });
+    at("/findings/f1", "appsec");
+    expect(await screen.findByRole("heading", { level: 1, name: "Detected a Generic API Key" })).toBeTruthy();
+    expect(screen.getByText(/não é guardada/)).toBeTruthy();
+    expect(screen.getByText(/Revogue e troque a credencial/)).toBeTruthy();
+    expect(screen.getByText("CI do repositório", { exact: false })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "CWE-798" }).getAttribute("href")).toBe("https://cwe.mitre.org/data/definitions/798.html");
+    fireEvent.click(screen.getByRole("button", { name: "Falso positivo" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Chave de teste sem acesso" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Falso positivo" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.method === "POST")!.body!)).toEqual({
+      status: "false_positive", reason: "Chave de teste sem acesso", version: 1,
+    });
+  });
+
+  it("hides triage from auditors", async () => {
+    routes({ [`GET ${O}/findings/f1`]: {
+      ...finding, message: "x", end_line: null, cwe: [], cve: null, package: null, installed_version: null,
+      fixed_version: null, help_uri: null, fixed_at: null, triage_reason: null, triaged_by_email: null,
+      triaged_at: null, default_branch: "main", systems: [], events: [],
+    } });
+    at("/findings/f1", "auditor");
+    expect(await screen.findByText(/Administradores e AppSec fazem a triagem/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Aceitar risco" })).toBeNull();
+  });
+
+  it("connects a repository, shows the token once with the CI workflow, and enforces the plan", async () => {
+    const repo = {
+      id: "r1", asset_id: "a1", asset_name: "loja-web", external_id: "github:acme/loja-web", default_branch: "main",
+      enabled_at: "2026-12-16T10:00:00Z", last_scan_at: null, version: 1,
+      token: { prefix: "acp_ing_abcd", created_at: "2026-12-16T10:00:00Z", last_used_at: null }, open: zero, systems: [],
+    };
+    const calls = routes({
+      [`GET ${O}/code/summary`]: summary({ repositories_active: 0, open: zero, last_scan_at: null }),
+      [`GET ${O}/code/repositories`]: [],
+      [`GET ${O}/code/scans`]: [],
+      [`GET ${O}/assets`]: [{ id: "a1", kind: "repository", name: "loja-web" }],
+      [`POST ${O}/code/repositories`]: { ...repo, ingest_token: "acp_ing_abcdSECRETVALUE" },
+    });
+    at("/scans", "org_admin");
+    expect(await screen.findByText("0 de 1 em uso")).toBeTruthy();
+    expect(screen.getByText(/Seu código não sai da sua CI/)).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText("Repositório"), { target: { value: "a1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Conectar e gerar token" }));
+    expect(await screen.findByText("acp_ing_abcdSECRETVALUE")).toBeTruthy();
+    expect(JSON.parse(calls.find((c) => c.method === "POST")!.body!)).toEqual({ asset_id: "a1", default_branch: "main" });
+    const yaml = screen.getByLabelText("Workflow do GitHub Actions").textContent!;
+    expect(yaml).toContain("secrets.ACP_INGEST_TOKEN");
+    expect(yaml).toContain(`${window.location.origin}/api/v1/ingest/sarif`);
+    expect(yaml).not.toContain("acp_ing_abcdSECRETVALUE");
+    expect(yaml).toMatch(/semgrep\/semgrep:\d+\.\d+\.\d+/);
+    cleanup();
+    routes({
+      [`GET ${O}/code/summary`]: summary(),
+      [`GET ${O}/code/repositories`]: [repo],
+      [`GET ${O}/code/scans`]: [],
+    });
+    at("/scans", "org_admin");
+    expect(await screen.findByText("1 de 1 em uso")).toBeTruthy();
+    expect(screen.getByText(/Limite de repositórios atingido/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Conectar e gerar token" })).toBeNull();
+    expect(screen.getByText("acp_ing_abcd…")).toBeTruthy();
   });
 });
 

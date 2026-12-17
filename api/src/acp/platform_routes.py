@@ -62,6 +62,17 @@ class Customer(BaseModel):
     last_activity_at: datetime | None
     active_consultant_grants: int
     contract: Contract | None
+    code_repositories_active: int
+    findings_open: int
+    max_code_repositories: int
+    entitlement_version: int
+
+
+class EntitlementPut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    base_version: int = Field(ge=0)
+    max_code_repositories: int = Field(ge=0, le=1000)
 
 
 class Overview(BaseModel):
@@ -134,9 +145,14 @@ CUSTOMERS = (
     "systems_active, COALESCE(u.assets_active, 0) AS assets_active, u.last_activity_at, "
     "(SELECT count(*) FROM consultant_grant g WHERE g.org_id = o.id AND g.revoked_at IS NULL "
     " AND g.expires_at > now()) AS active_consultant_grants, "
-    "c.status, c.plan, c.starts_on, c.ends_on, c.notes, c.version, c.updated_at "
+    "c.status, c.plan, c.starts_on, c.ends_on, c.notes, c.version, c.updated_at, "
+    "COALESCE(u.code_repositories_active, 0) AS code_repositories_active, "
+    "COALESCE(u.findings_open, 0) AS findings_open, "
+    "COALESCE(e.max_code_repositories, 1) AS max_code_repositories, "
+    "COALESCE(e.version, 0) AS entitlement_version "
     "FROM organization o LEFT JOIN org_usage u ON u.org_id = o.id "
     "LEFT JOIN customer_contract c ON c.org_id = o.id "
+    "LEFT JOIN org_entitlement e ON e.org_id = o.id "
 )
 
 
@@ -166,6 +182,10 @@ def _customer(r: object) -> Customer:
         last_activity_at=m["last_activity_at"],
         active_consultant_grants=m["active_consultant_grants"],
         contract=contract,
+        code_repositories_active=m["code_repositories_active"],
+        findings_open=m["findings_open"],
+        max_code_repositories=m["max_code_repositories"],
+        entitlement_version=m["entitlement_version"],
     )
 
 
@@ -272,6 +292,54 @@ def put_contract(org_id: uuid.UUID, body: ContractPut, ctx: Ctx) -> Customer:
         "contract.update",
         f"org:{org_id}",
         {"from": current.status if current else None, "to": body.status, "plan": body.plan},
+    )
+    return customer(org_id, ctx)
+
+
+@router.put("/customers/{org_id}/entitlements", response_model=Customer)
+def put_entitlements(org_id: uuid.UUID, body: EntitlementPut, ctx: Ctx) -> Customer:
+    """Limits of the customer's plan. Lowering a limit never disables what is already on."""
+    db = ctx.db
+    if db.execute(text("SELECT 1 FROM organization WHERE id = :o"), {"o": org_id}).first() is None:
+        raise problem(404, "not_found")
+    current = db.execute(
+        text("SELECT version, max_code_repositories FROM org_entitlement WHERE org_id = :o"),
+        {"o": org_id},
+    ).one_or_none()
+    if (current.version if current else 0) != body.base_version:
+        raise problem(409, "version_conflict")
+    if current is None:
+        db.execute(
+            text(
+                "INSERT INTO org_entitlement (org_id, max_code_repositories, updated_by) "
+                "VALUES (:o, :m, :u)"
+            ),
+            {"o": org_id, "m": body.max_code_repositories, "u": ctx.user_id},
+        )
+    else:
+        db.execute(
+            text(
+                "UPDATE org_entitlement SET max_code_repositories = :m, updated_by = :u, "
+                "updated_at = now(), version = version + 1 WHERE org_id = :o AND version = :v"
+            ),
+            {
+                "o": org_id,
+                "m": body.max_code_repositories,
+                "u": ctx.user_id,
+                "v": body.base_version,
+            },
+        )
+    record(
+        db,
+        ctx.user_id,
+        "entitlement.update",
+        f"org:{org_id}",
+        {
+            "max_code_repositories": {
+                "from": current.max_code_repositories if current else 1,
+                "to": body.max_code_repositories,
+            }
+        },
     )
     return customer(org_id, ctx)
 

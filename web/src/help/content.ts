@@ -188,8 +188,8 @@ const pt: Article[] = [
     summary: "O que esta versão faz e o que ainda é planejado.",
     blocks: [
       { ul: [
-        "Disponível: organização, membros e papéis, MFA, auditoria, sistemas, inventário, Central de políticas (monitor ou bloqueio pela CI), análise de código pela CI (Semgrep, Gitleaks, Trivy) com triagem, e Central de ajuda.",
-        "Planejado: integração direta com GitHub e comentários em pull request (v0.4), aprovações e riscos (v0.5), remediação e métricas (v0.6), maturidade (v0.7).",
+        "Disponível: organização, membros e papéis, MFA, auditoria, sistemas, inventário, Central de políticas (monitor ou bloqueio pela CI), Métricas com prazos de correção e relatório, exportação dos dados da organização, análise de código pela CI (Semgrep, Gitleaks, Trivy) com triagem, e Central de ajuda.",
+        "Planejado: integração direta com GitHub e comentários em pull request (v0.4), aprovações e riscos (v0.5), remediação (v0.6), maturidade (v0.7).",
         "Módulos planejados aparecem com a versão prevista e sem dados fictícios.",
         "Limites: até 5 organizações criadas por usuário, até 200 convites pendentes por organização, lista de ativos com até 500 itens por consulta, busca global com até 8 resultados por tipo.",
         "Toda a interface está em português do Brasil e inglês dos EUA.",
@@ -363,8 +363,8 @@ const en: Article[] = [
     summary: "What this version does and what is still planned.",
     blocks: [
       { ul: [
-        "Available: organization, members and roles, MFA, audit, systems, inventory, Policy Center (monitor or blocking through CI), code analysis from CI (Semgrep, Gitleaks, Trivy) with triage, and Help Center.",
-        "Planned: direct GitHub integration and pull request comments (v0.4), approvals and risks (v0.5), remediation and metrics (v0.6), maturity (v0.7).",
+        "Available: organization, members and roles, MFA, audit, systems, inventory, Policy Center (monitor or blocking through CI), Metrics with remediation deadlines and a report, organization data export, code analysis from CI (Semgrep, Gitleaks, Trivy) with triage, and Help Center.",
+        "Planned: direct GitHub integration and pull request comments (v0.4), approvals and risks (v0.5), remediation (v0.6), maturity (v0.7).",
         "Planned modules show their target version and no made-up data.",
         "Limits: up to 5 organizations created per user, up to 200 pending invitations per organization, asset list up to 500 items per query, global search up to 8 results per type.",
         "The whole interface is available in Brazilian Portuguese and US English.",

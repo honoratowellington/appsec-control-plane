@@ -2,6 +2,12 @@
 
 ## [Unreleased] v0.3 Customer Foundation
 
+### Bloqueio de merge, painel de vulnerabilidades e fechamento da v0.3 (2026-12-17)
+- **Bloqueio de merge pela CI do cliente (ADR-0022).** Regras de política aceitam `enforce` em SAST, dependências, segredos e IaC; monitor continua o padrão e ligar o bloqueio pede confirmação. No pull request o workflow envia cada SARIF para `POST /v1/ingest/gate` e o check `scan` falha quando uma regra em modo bloquear seleciona algo (severidade exata, branch alvo, linha de base diferencial, triagem, sistema mais rígido). O PR não altera as vulnerabilidades da branch padrão. Cada check fica em `gate_check` (append-only, RLS) e aparece em Análise de código; bloqueios vão para a auditoria. `pass` nunca é autorização (ADR-0008). Migração 0009.
+- **Prazos de correção (SLA) e Métricas.** Prazo por severidade por organização (padrão 7/30/90/180 dias), editável por Administrador e AppSec, com versão e auditoria. Vulnerabilidades mostram o prazo e filtram "só vencidas". O módulo Métricas passa a existir: abertas, vencidas, a vencer, % dentro do prazo, tendência semanal, tempo médio para corrigir por severidade, próximos prazos, CSV e relatório para imprimir ou salvar em PDF. Migração 0010.
+- **Exportação dos dados da organização** (risco residual 6, parcial): o Administrador baixa um JSON com tudo o que a organização tem, sem hashes de credenciais; o download é auditado. Passo a passo de encerramento de cliente no runbook.
+- **Credenciais fora dos logs (SEC-02):** registros de log são limpos na criação (code e state do OIDC na URL, tokens `acp_ing_`), com teste automatizado; o Caddy também remove esses valores do log de acesso.
+
 ### Análise de código para a POC (2026-12-16)
 - A CI do cliente roda Semgrep (SAST), Gitleaks (segredos) e Trivy (dependências e IaC) e envia SARIF 2.1.0 para `POST /v1/ingest/sarif` com um token de envio por repositório (só escrita, só hash guardado, revogável). A plataforma não clona nem executa código (ADR-0021).
 - Normalizador SARIF sem trechos de código nem valor de segredos; relatório bruto não é guardado. Limites de 20 MB, 10 mil resultados e 20 runs.

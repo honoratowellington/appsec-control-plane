@@ -1,6 +1,6 @@
 # Fechamento da v0.3 Customer Foundation
 
-Estado em 2026-12-16, na branch do M6. Escopo de referência: ADR-0012. "Atende" quer dizer que existe código e um teste automatizado ou um exercício registrado. Itens sem as duas coisas aparecem como parcial.
+Estado em 2026-12-16, na branch do M6, revisto em 2026-12-17 (bloqueio de merge, métricas, exportação e logs). Escopo de referência: ADR-0012. "Atende" quer dizer que existe código e um teste automatizado ou um exercício registrado. Itens sem as duas coisas aparecem como parcial.
 
 ## Critérios do slice
 
@@ -19,12 +19,14 @@ Estado em 2026-12-16, na branch do M6. Escopo de referência: ADR-0012. "Atende"
 | IAM-05 | Consultor com prazo e auditoria | Atende | `test_platform.py`, `flows.e2e.ts` |
 | IAM-06 | Auditor e faturamento independentes | Atende | Testes de RBAC. Não há cobrança real (ADR-0009) |
 | SEC-01 | Isolamento entre clientes | Atende | Testes cruzados por tabela e RLS forçada; conferido também no banco restaurado |
-| SEC-02 | Sem credenciais em logs e evidências | Parcial | Tokens e convites só como hash; auditoria sem segredos. Sem teste automatizado de logs |
+| SEC-02 | Sem credenciais em logs e evidências | Atende | Tokens e convites só como hash; auditoria sem segredos; logs limpos na criação (`log_redaction.py`) e no Caddy; `test_export.py` |
 | SEC-03 | Limites e cotas | Parcial | Cotas de organizações e convites; limpeza de estados de login (0006). **Sem rate limiting** |
 | SEC-04 | Auditoria de mutações privilegiadas | Atende | Auditoria append-only por organização e da plataforma |
-| SEC-07 | Worker e IA sem autoridade de gate | Atende por ausência | Não há worker nem IA; autorização de merge desabilitada |
+| SEC-07 | Worker e IA sem autoridade de gate | Atende | Não há worker nem IA. O check de PR só bloqueia; `merge_authorization` continua `disabled` (ADR-0022) |
 | AST-01..06 | Sistemas, inventário, vínculos, monorepo, histórico, desativação | Atende | `test_inventory.py`, ADR-0016 |
-| POL (v0.3) | Severidade exata, branches, herança, só monitor | Atende | `test_policies.py`, ADR-0017. Enforcement fica para a v0.5 |
+| POL (v0.3) | Severidade exata, branches, herança, monitor por padrão | Atende | `test_policies.py`, ADR-0017 |
+| POL (antecipado da v0.5) | Bloqueio de merge por regra | Atende com ressalva | `test_gate.py`, `test_policy_rules.py`, ADR-0022. Depende do check obrigatório configurado pelo cliente no GitHub |
+| Métricas (antecipado da v0.6) | Prazos de correção, tendência, tempo para corrigir, relatório | Atende | `test_metrics.py`, `App.test.tsx`, axe em `/metrics` |
 | DOC-01..04 | Ajuda, PT-BR/EN-US, quickstart, limites | Atende | Central de ajuda, `CHANGELOG.md`, `RUNNING-WINDOWS.md` |
 | OWN-01 | Console separado | Atende | `/owner`, ADR-0019 |
 | OWN-02 | Contrato independente do acesso | Atende | `test_platform.py` |
@@ -36,10 +38,20 @@ Estado em 2026-12-16, na branch do M6. Escopo de referência: ADR-0012. "Atende"
 | Req. | Critério | Estado | Evidência |
 |---|---|---|---|
 | SEC-05 | Backup restaurado em ambiente segregado | Atende | Exercício 1 e 2 em `docs/ops/EXERCICIO-2026-12-16.md`; `test_restore.py` no CI |
-| SEC-06 | Revogação e retenção verificadas | Atende, com lacuna | Testes de remoção, revogação, desativação e logout; tabela de retenção no runbook. Falta o encerramento de cliente |
+| SEC-06 | Revogação e retenção verificadas | Atende, com lacuna | Testes de remoção, revogação, desativação e logout; tabela de retenção e encerramento de cliente no runbook; exportação (`test_export.py`). Falta apagar a organização |
 | SEC-08 | Runbook e comunicação em exercício controlado | Parcial | Runbook escrito e contenção exercitada no stack (exercício 3). Comunicação não foi testada com pessoas |
 
-## Testes executados no fechamento
+## Testes executados em 2026-12-17
+
+| Suíte | Resultado |
+|---|---|
+| API: ruff, ruff format, mypy strict | Limpos |
+| API: pytest com PostgreSQL 16 | 228 passando; cobertura 94,1% (piso 90%) |
+| Web: typecheck e vitest | Limpo; 67 passando |
+| Navegador: Playwright e axe | Fluxos e axe em 390 e 1366 px passando, incluindo `/metrics` e `/findings?overdue=1` (as 5 larguras rodam no CI) |
+| Caddy 2.11.9: configuração validada e log de acesso conferido sem `code`, `state`, `Authorization` e `Cookie` | Ok |
+
+## Testes executados no fechamento (2026-12-16)
 
 | Suíte | Resultado |
 |---|---|
@@ -60,7 +72,8 @@ Ordenados por impacto para a primeira POC.
 3. **Backup manual, sem agenda, sem cópia externa e sem PITR.** RPO e RTO não estão definidos. Mitigação: backup diário agendado e cifrado fora da máquina antes de ter dados reais.
 4. **Ambiente da POC não definido.** O compose é de desenvolvimento: Keycloak em `start-dev`, senhas de desenvolvimento nos roles do banco, imagens fixadas por tag e não por digest, sem TLS. Não exponha esse stack.
 5. **Nenhum teste em Windows real.** Scripts e compose foram executados em Linux (PowerShell 7). Docker Desktop e Windows PowerShell 5.1 ainda não.
-6. **Encerramento de cliente inexistente.** Não há exportação, exclusão de organização nem prazo de retenção da auditoria após o contrato. Isso é relevante para a LGPD antes de dados reais.
+6. **Encerramento de cliente incompleto.** Exportação e corte de acesso existem (runbook). Falta excluir a organização e definir o prazo de retenção da auditoria após o contrato. Relevante para a LGPD antes de dados reais.
+11. **Bloqueio de merge depende do cliente.** O check roda na CI dele: quem administra o repositório pode desligá-lo, e PRs de forks falham sem o segredo. Só a integração com GitHub App (v0.4) resolve de forma atestada.
 7. **Credenciais do migrator são o ponto mais sensível.** Elas criam Owners, desativam contas e leem todos os clientes através das políticas do definer. Guarde-as fora da máquina da aplicação e use-as só pela CLI.
 8. **Comunicação de incidente não exercitada** com pessoas e prazos reais. Não há canal de contato combinado com o cliente.
 9. **Saúde e monitoramento.** Não há alerta, métricas nem log centralizado. Um incidente pode passar despercebido.

@@ -17,6 +17,7 @@ from acp import (
     gate_routes,
     inventory_routes,
     log_redaction,
+    metrics_routes,
     org_routes,
     platform_routes,
     policy_routes,
@@ -113,6 +114,8 @@ def create_app(
     app.include_router(search_routes.router)
     app.include_router(consultant_routes.router)
     app.include_router(platform_routes.router)
+    # Before code_routes: /findings/sla and /findings/metrics must win over /findings/{id}.
+    app.include_router(metrics_routes.router)
     app.include_router(code_routes.router)
     app.include_router(code_routes.ingest_router)
     app.include_router(gate_routes.router)

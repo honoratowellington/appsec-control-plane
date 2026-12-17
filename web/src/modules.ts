@@ -20,7 +20,7 @@ export const MODULES: ModuleDef[] = [
   { id: "approvals", path: "/approvals", group: "govern", release: "0.5" },
   { id: "risk", path: "/risk", group: "govern", release: "0.5" },
   { id: "remediation", path: "/remediation", group: "govern", release: "0.6" },
-  { id: "metrics", path: "/metrics", group: "measure", release: "0.6" },
+  { id: "metrics", path: "/metrics", group: "measure", release: "0.3" },
   { id: "maturity", path: "/maturity", group: "measure", release: "0.7" },
   { id: "audit", path: "/audit", group: "measure", release: "0.3" },
   { id: "integrations", path: "/integrations", group: "configure", release: "0.4" },

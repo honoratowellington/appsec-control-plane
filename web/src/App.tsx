@@ -14,6 +14,7 @@ import { Consultant } from "./pages/Consultant";
 import { GettingStarted } from "./pages/GettingStarted";
 import { Help } from "./pages/Help";
 import { Inventory } from "./pages/Inventory";
+import { Metrics } from "./pages/Metrics";
 import { Invite, stashInviteToken } from "./pages/Invite";
 import { ModulePage } from "./pages/ModulePage";
 import { NotFound } from "./pages/NotFound";
@@ -29,7 +30,7 @@ import { AppShell } from "./shell/AppShell";
 
 const REAL_PAGES: Record<string, () => React.JSX.Element | null> = {
   admin: Admin, audit: Audit, systems: Systems, inventory: Inventory, policies: Policies, help: Help,
-  findings: Findings, scans: CodeAnalysis,
+  findings: Findings, scans: CodeAnalysis, metrics: Metrics,
 };
 
 export function App() {

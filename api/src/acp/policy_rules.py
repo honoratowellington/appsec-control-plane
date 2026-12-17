@@ -1,11 +1,13 @@
 """Policy rules: exact severity selection, branches, baseline and scope precedence.
 
-Pure functions, no I/O. v0.3 stores DESIRED policy only (ADR-0013): no evaluation,
-no SCM enforcement, mode is always "monitor".
+Pure functions, no I/O. Rules are stored as desired policy (ADR-0013) and evaluated by the
+merge gate (ADR-0022): "monitor" only reports, "enforce" makes the customer's CI check fail.
 """
 
 import re
 from collections.abc import Sequence
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -75,12 +77,18 @@ class PolicyViolation(ValueError):
         self.modules = list(modules)
 
 
+# Modules fed by a scanner today (ADR-0021). Container images have no scanner yet, so a
+# blocking rule there would never block anything: refuse it instead of pretending.
+GATED_MODULES: frozenset[Module] = frozenset({"sast", "sca", "secrets", "iac"})
+
+
 def check_rules(rule_set: RuleSet, confirm_high_only: bool) -> None:
     """Business checks beyond the schema."""
-    enforce = [r.module for r in rule_set.rules if r.mode != "monitor"]
-    if enforce:
-        # Enforcement needs trusted evidence and confirmed SCM protection (v0.5).
-        raise PolicyViolation("enforcement_unavailable", enforce)
+    ungated = [
+        r.module for r in rule_set.rules if r.mode == "enforce" and r.module not in GATED_MODULES
+    ]
+    if ungated:
+        raise PolicyViolation("enforcement_unavailable", ungated)
     high_only = [r.module for r in rule_set.rules if r.high_only]
     if high_only and not confirm_high_only:
         # "High only" does NOT include Critical. Require an explicit acknowledgement.
@@ -128,3 +136,74 @@ def effective(layers: dict[ScopeType, RuleSet | None]) -> list[EffectiveRule]:
             )
         )
     return out
+
+
+def branch_matches(patterns: Sequence[str], branch: str) -> bool:
+    """`*` is the only wildcard (patterns cannot contain `?` or `[`) and it may cross `/`."""
+    return any(fnmatchcase(branch, p) for p in patterns)
+
+
+@dataclass(frozen=True)
+class GateFinding:
+    """One result from the report under evaluation. Severity is the lower-case SARIF one."""
+
+    fingerprint: str
+    module: str
+    severity: str
+    rule_id: str
+    title: str
+    path: str
+    start_line: int | None
+
+
+@dataclass(frozen=True)
+class GateContext:
+    """The effective policy for one system the repository belongs to."""
+
+    system_name: str | None
+    rules: Sequence[EffectiveRule]
+
+
+@dataclass(frozen=True)
+class GateHit:
+    finding: GateFinding
+    mode: Literal["monitor", "enforce"]
+    system_name: str | None
+
+
+def evaluate(
+    findings: Sequence[GateFinding],
+    contexts: Sequence[GateContext],
+    branch: str,
+    known_open: set[str],
+    triaged: set[str],
+) -> list[GateHit]:
+    """Findings that a rule selects for this target branch, at most one hit per finding.
+
+    - Triaged findings (accepted risk, false positive) never count.
+    - Baseline "differential" ignores what is already open on the default branch, so old
+      debt does not block every pull request; a fixed finding coming back counts again.
+    - A finding selected by several systems is reported once, as "enforce" if any of them
+      enforces: the strictest system wins, never a silent merge.
+    """
+    hits: list[GateHit] = []
+    for f in findings:
+        if f.fingerprint in triaged:
+            continue
+        best: GateHit | None = None
+        for ctx in contexts:
+            for eff in ctx.rules:
+                rule = eff.rule
+                if eff.module != f.module or rule is None:
+                    continue
+                if f.severity.upper() not in rule.severities:
+                    continue
+                if not branch_matches(rule.branches, branch):
+                    continue
+                if rule.baseline == "differential" and f.fingerprint in known_open:
+                    continue
+                if best is None or (rule.mode == "enforce" and best.mode != "enforce"):
+                    best = GateHit(f, rule.mode, ctx.system_name)
+        if best is not None:
+            hits.append(best)
+    return hits

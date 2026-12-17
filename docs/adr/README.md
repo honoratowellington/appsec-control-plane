@@ -25,3 +25,4 @@ Formato: contexto, decisão, consequências, estado. ADR-0001 a 0010 formalizam 
 | 0019 | Console do Owner e acesso de consultor | Aceita (M5) |
 | 0020 | Backup verificado e contenção de incidentes pela CLI | Aceita (M6) |
 | 0021 | Análise de código pela CI do cliente, com SARIF | Aceita para a POC |
+| 0022 | Bloqueio de merge pela CI do cliente | Aceita |

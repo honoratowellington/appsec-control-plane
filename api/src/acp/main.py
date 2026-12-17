@@ -13,6 +13,7 @@ from acp import (
     code_routes,
     consultant_routes,
     demo_routes,
+    gate_routes,
     inventory_routes,
     org_routes,
     platform_routes,
@@ -61,8 +62,9 @@ CAPABILITIES = [
     ),
     Capability(
         id="policy.enforcement",
-        state="not_available",
-        note="Desired policy is stored (monitor mode); nothing is applied to any SCM",
+        state="not_connected",
+        note="Merge gate as a required check in the customer's CI (ADR-0022); monitor mode is "
+        "the default and no SCM setting is changed by the platform",
     ),
     Capability(id="tickets", state="not_available", note="Planned for v0.6"),
     Capability(id="ai", state="not_available", note="Disabled by default (ADR-0010)"),
@@ -110,6 +112,8 @@ def create_app(
     app.include_router(platform_routes.router)
     app.include_router(code_routes.router)
     app.include_router(code_routes.ingest_router)
+    app.include_router(gate_routes.router)
+    app.include_router(gate_routes.ingest_router)
 
     @app.get("/health", response_model=Health)
     def health() -> Health:

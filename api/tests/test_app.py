@@ -40,8 +40,9 @@ def test_meta_reports_no_external_capability_and_no_merge_authority() -> None:
     body = client().get("/v1/meta").json()
     assert body["merge_authorization"] == "disabled"
     states = {c["id"]: c["state"] for c in body["capabilities"]}
-    # Only SARIF import from the customer's CI exists (ADR-0021); nothing else is wired.
+    # Only SARIF import and the merge gate in the customer's CI exist (ADR-0021, ADR-0022).
     assert states.pop("scanners") == "not_connected"
+    assert states.pop("policy.enforcement") == "not_connected"
     assert states and all(s == "not_available" for s in states.values())
 
 

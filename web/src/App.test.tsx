@@ -285,13 +285,31 @@ describe("policy center (POL, ADR-0013)", () => {
     [`GET ${O}/policy-templates`]: template,
   };
 
-  it("states that the policy is desired only and never applied", async () => {
+  it("keeps monitor as the default and offers blocking only where a scanner reports", async () => {
     routes(base);
     at("/policies", "appsec");
     await waitFor(() => expect(screen.getByRole("heading", { name: "Política de Synthetic Org" })).toBeTruthy());
-    expect(screen.getByText("Política desejada, ainda não aplicada.")).toBeTruthy();
-    expect(screen.getAllByText("Monitor").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("radio", { name: /enforce|bloque/i })).toBeNull();
+    expect(screen.getByText(/Monitor é o padrão/)).toBeTruthy();
+    const sast = screen.getByRole("group", { name: "SAST (código)" });
+    expect((within(sast).getByRole("radio", { name: "Monitor: só aponta" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByLabelText("Contêineres"));
+    const container = screen.getByRole("group", { name: "Contêineres" });
+    expect(within(container).queryByRole("radio", { name: "Bloquear o merge" })).toBeNull();
+  });
+
+  it("asks for confirmation before turning blocking on and sends the mode", async () => {
+    const calls = routes({ ...base, [`PUT ${O}/policies/org/org`]: { ...orgPolicy, version: 3 } });
+    at("/policies", "org_admin");
+    const sast = await screen.findByRole("group", { name: "SAST (código)" });
+    fireEvent.click(within(sast).getByRole("radio", { name: "Bloquear o merge" }));
+    expect(screen.getByText(/vão falhar no check da CI/)).toBeTruthy();
+    const save = screen.getByRole("button", { name: "Salvar nova versão" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("Entendi. O check da CI vai falhar nesses casos."));
+    fireEvent.click(save);
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    const put = calls.find((c) => c.method === "PUT")! as { body: { rules: { mode: string }[] } };
+    expect(put.body.rules[0].mode).toBe("enforce");
   });
 
   it("requires explicit confirmation for High only and sends it", async () => {
@@ -717,7 +735,7 @@ describe("code analysis (ADR-0021)", () => {
     });
     at("/findings", "developer");
     expect(await screen.findByRole("link", { name: "Detected a Generic API Key" })).toBeTruthy();
-    expect(screen.getByText(/nunca liberam nem bloqueiam merge/)).toBeTruthy();
+    expect(screen.getByText(/nunca é uma autorização nossa/)).toBeTruthy();
     expect(screen.getByText("config/settings.py:12")).toBeTruthy();
     expect(screen.getByText(/loja-web · gitleaks/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Gerenciar repositório" })).toBeNull();

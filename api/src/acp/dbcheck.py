@@ -33,6 +33,7 @@ TENANT_TABLES = (
     "finding",
     "scan",
     "ingest_token",
+    "gate_check",
 )
 
 

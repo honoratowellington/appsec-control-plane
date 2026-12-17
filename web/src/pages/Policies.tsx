@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  api, CAN, POLICY_MODULES, validBranch, type Baseline, type EffectivePolicy, type Policy,
+  api, CAN, GATED_MODULES, POLICY_MODULES, validBranch, type PolicyMode, type Baseline, type EffectivePolicy, type Policy,
   type PolicyModule, type PolicyRule, type PolicyTemplate, type PolicyVersion, type Severity,
   type SystemSummary,
 } from "../api";
@@ -21,7 +21,7 @@ export function sevChoice(sev: Severity[]): SevChoice {
   return sev.includes("CRITICAL") ? "critical" : "high";
 }
 
-interface ModuleForm { enabled: boolean; sev: SevChoice; branches: string; baseline: Baseline }
+interface ModuleForm { enabled: boolean; sev: SevChoice; branches: string; baseline: Baseline; mode: PolicyMode }
 type Form = Record<PolicyModule, ModuleForm>;
 
 function toForm(rules: PolicyRule[]): Form {
@@ -29,8 +29,8 @@ function toForm(rules: PolicyRule[]): Form {
   for (const m of POLICY_MODULES) {
     const r = rules.find((x) => x.module === m);
     form[m] = r
-      ? { enabled: true, sev: sevChoice(r.severities), branches: r.branches.join(", "), baseline: r.baseline }
-      : { enabled: false, sev: "both", branches: "main", baseline: "differential" };
+      ? { enabled: true, sev: sevChoice(r.severities), branches: r.branches.join(", "), baseline: r.baseline, mode: r.mode }
+      : { enabled: false, sev: "both", branches: "main", baseline: "differential", mode: "monitor" };
   }
   return form;
 }
@@ -42,7 +42,7 @@ function splitBranches(raw: string): string[] {
 function toRules(form: Form): PolicyRule[] {
   return POLICY_MODULES.filter((m) => form[m].enabled).map((m) => ({
     module: m, severities: SEV_VALUES[form[m].sev], branches: splitBranches(form[m].branches),
-    baseline: form[m].baseline, mode: "monitor",
+    baseline: form[m].baseline, mode: GATED_MODULES.includes(m) ? form[m].mode : "monitor",
   }));
 }
 
@@ -161,13 +161,18 @@ function PolicyEditor({ orgId, policy, path, onSaved }: {
   const [busy, setBusy] = useState(false);
 
   const highOnly = POLICY_MODULES.filter((m) => form[m].enabled && form[m].sev === "high");
+  const wasEnforced = new Set(policy.rules.filter((r) => r.mode === "enforce").map((r) => r.module));
+  // Turning blocking on is the step that can stop the team's merges: ask once, explicitly.
+  const newlyEnforced = POLICY_MODULES.filter((m) => form[m].enabled && form[m].mode === "enforce" && !wasEnforced.has(m));
+  const [confirmEnforce, setConfirmEnforce] = useState(false);
+  const enforceBlocked = newlyEnforced.length > 0 && !confirmEnforce;
   const invalid = POLICY_MODULES.filter((m) => form[m].enabled && branchError(form[m].branches));
   const template = templates.kind === "ready" ? templates.data.find((x) => x.id === "recommended") : undefined;
   const patch = (m: PolicyModule, p: Partial<ModuleForm>) => setForm((f) => ({ ...f, [m]: { ...f[m], ...p } }));
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (invalid.length || (highOnly.length && !confirmHigh)) return;
+    if (invalid.length || (highOnly.length && !confirmHigh) || enforceBlocked) return;
     setBusy(true);
     try {
       await api("PUT", path, {
@@ -240,11 +245,24 @@ function PolicyEditor({ orgId, policy, path, onSaved }: {
                     <option value="all_findings">{t("policies.baselineOpt.all_findings")}</option>
                   </select>
                 </label>
-                <p className="field">
-                  <span className="field__label">{t("policies.mode")}</span>
-                  <span><span className="badge badge--info">{t("policies.monitor")}</span>{" "}
-                    <span className="muted small">{t("policies.enforceLater")}</span></span>
-                </p>
+                {GATED_MODULES.includes(m) ? (
+                  <fieldset className="radio-group">
+                    <legend>{t("policies.mode")}</legend>
+                    {(["monitor", "enforce"] as const).map((mode) => (
+                      <label key={mode} className="radio">
+                        <input type="radio" name={`${id}-mode`} value={mode} checked={f.mode === mode}
+                          onChange={() => patch(m, { mode })} />
+                        <span>{t(`policies.modeOpt.${mode}`)}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : (
+                  <p className="field">
+                    <span className="field__label">{t("policies.mode")}</span>
+                    <span><span className="badge badge--info">{t("policies.monitor")}</span>{" "}
+                      <span className="muted small">{t("policies.noScannerYet")}</span></span>
+                  </p>
+                )}
               </div>
             ) : <p className="muted small">{t("policies.moduleOff")}</p>}
           </fieldset>
@@ -261,6 +279,16 @@ function PolicyEditor({ orgId, policy, path, onSaved }: {
         </div>
       )}
 
+      {newlyEnforced.length > 0 && (
+        <div className="callout callout--warn" role="note" aria-live="polite">
+          <p>{t("policies.enforceWarn", { modules: newlyEnforced.map((m) => t(`policies.module.${m}`)).join(", ") })}</p>
+          <label className="checkbox">
+            <input type="checkbox" checked={confirmEnforce} onChange={(e) => setConfirmEnforce(e.target.checked)} />
+            <span>{t("policies.enforceConfirm")}</span>
+          </label>
+        </div>
+      )}
+
       <label className="field">
         <span>{t("policies.comment")}</span>
         <textarea rows={2} maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)}
@@ -269,7 +297,7 @@ function PolicyEditor({ orgId, policy, path, onSaved }: {
       {msg && <p role={msg.tone === "error" ? "alert" : "status"} className={msg.tone === "error" ? "state state--error" : "muted"}>{msg.text}</p>}
       <div className="actions">
         <button type="submit" className="button button--primary"
-          disabled={busy || invalid.length > 0 || (highOnly.length > 0 && !confirmHigh)}>
+          disabled={busy || invalid.length > 0 || (highOnly.length > 0 && !confirmHigh) || enforceBlocked}>
           {t("policies.save")}
         </button>
         <span className="muted small">{t("policies.saveHint")}</span>
@@ -298,7 +326,8 @@ function CompactRules({ rules, caption }: { rules: { module: PolicyModule; rule:
             {rule ? (
               <td>
                 <SevBadge sev={rule.severities} />{" "}
-                <span className="rule-meta"><code>{rule.branches.join(", ")}</code> · {t(`policies.baselineShort.${rule.baseline}`)}</span>
+                <span className="rule-meta"><code>{rule.branches.join(", ")}</code> · {t(`policies.baselineShort.${rule.baseline}`)}</span>{" "}
+                <ModeBadge mode={rule.mode} />
               </td>
             ) : <td className="muted">{t("policies.noRule")}</td>}
             <td>{source ? t(`policies.source.${source}`) : "—"}</td>
@@ -307,6 +336,11 @@ function CompactRules({ rules, caption }: { rules: { module: PolicyModule; rule:
       </tbody>
     </table>
   );
+}
+
+function ModeBadge({ mode }: { mode: PolicyMode }) {
+  const { t } = useTranslation();
+  return <span className={`badge ${mode === "enforce" ? "badge--danger" : "badge--outline"}`}>{t(`policies.modeShort.${mode}`)}</span>;
 }
 
 function SevBadge({ sev }: { sev: Severity[] }) {
@@ -351,7 +385,7 @@ function VersionList({ versions }: { versions: PolicyVersion[] }) {
               <ul className="small versions__rules">
                 {v.rules.map((r) => (
                   <li key={r.module}>
-                    {t(`policies.module.${r.module}`)}: {t(`policies.sev.${sevChoice(r.severities)}`)} · <code>{r.branches.join(", ")}</code>
+                    {t(`policies.module.${r.module}`)}: {t(`policies.sev.${sevChoice(r.severities)}`)} · <code>{r.branches.join(", ")}</code> · {t(`policies.modeOpt.${r.mode}`)}
                   </li>
                 ))}
               </ul>

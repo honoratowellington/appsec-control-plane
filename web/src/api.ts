@@ -130,7 +130,7 @@ export function validBranch(b: string): boolean {
 
 export interface PolicyRule {
   module: PolicyModule; severities: Severity[]; branches: string[]; baseline: Baseline;
-  mode: "monitor" | "enforce";
+  mode: PolicyMode;
 }
 export interface Policy {
   scope_type: PolicyScope; scope_id: string | null; scope_name: string; version: number;
@@ -206,6 +206,18 @@ export interface Scan {
   id: string; code_repository_id: string; asset_name: string; tool: string; tool_version: string;
   categories: FindingCategory[]; source: "ci" | "upload"; commit_sha: string | null; ref: string | null;
   results_total: number; new_count: number; reopened_count: number; fixed_count: number; received_at: string;
+}
+export type PolicyMode = "monitor" | "enforce";
+/** Modules a scanner reports today; only these accept "enforce" (ADR-0022). */
+export const GATED_MODULES: PolicyModule[] = ["sast", "sca", "secrets", "iac"];
+export interface GateItem {
+  mode: PolicyMode; module: string; severity: FindingSeverity; rule_id: string; title: string;
+  path: string; start_line: number | null; system: string | null;
+}
+export interface GateCheck {
+  id: string; asset_name: string; tool: string; branch: string; commit_sha: string | null;
+  decision: "pass" | "block"; results_total: number; blocking_count: number; monitor_count: number;
+  items: GateItem[]; received_at: string;
 }
 export interface Finding {
   id: string; asset_id: string; asset_name: string; tool: string; category: FindingCategory;

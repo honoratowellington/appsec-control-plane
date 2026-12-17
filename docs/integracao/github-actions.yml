@@ -2,6 +2,8 @@ name: AppSec Control Plane
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "17 6 * * 1"
   workflow_dispatch:
@@ -28,6 +30,7 @@ jobs:
           docker run --rm -v "$PWD:/src" aquasec/trivy:0.77.0
           fs --scanners vuln,misconfig --format sarif --output /src/trivy.sarif /src
       - name: Enviar resultados (SARIF)
+        if: github.event_name != 'pull_request'
         env:
           ACP_TOKEN: ${{ secrets.ACP_INGEST_TOKEN }}
         run: |
@@ -38,3 +41,21 @@ jobs:
               -H "Content-Type: application/sarif+json" \
               --data-binary "@$f"
           done
+      - name: Verificar políticas (pull request)
+        if: github.event_name == 'pull_request'
+        env:
+          ACP_TOKEN: ${{ secrets.ACP_INGEST_TOKEN }}
+          TARGET: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          status=0
+          for f in semgrep.sarif gitleaks.sarif trivy.sarif; do
+            curl -sS --fail-with-body --retry 3 -X POST "https://SEU_DOMINIO/api/v1/ingest/gate" \
+              --url-query "branch=$TARGET" --url-query "commit=$HEAD_SHA" \
+              -H "Authorization: Bearer $ACP_TOKEN" \
+              -H "Content-Type: application/sarif+json" \
+              --data-binary "@$f" -o gate.json
+            jq -r .summary gate.json
+            if [ "$(jq -r .decision gate.json)" = "block" ]; then status=1; fi
+          done
+          exit $status

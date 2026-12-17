@@ -1,14 +1,20 @@
 """Unit tests for policy rules (no database)."""
 
+from typing import Any
+
 import pytest
 from pydantic import ValidationError
 
 from acp.policy_rules import (
+    GateContext,
+    GateFinding,
     PolicyViolation,
     Rule,
     RuleSet,
+    branch_matches,
     check_rules,
     effective,
+    evaluate,
     recommended_template,
 )
 
@@ -51,9 +57,65 @@ def test_high_only_does_not_imply_critical_and_needs_confirmation() -> None:
     check_rules(rs, confirm_high_only=True)
 
 
-def test_enforcement_is_unavailable() -> None:
+def test_enforcement_only_where_a_scanner_reports() -> None:
+    check_rules(RuleSet(rules=[rule(mode="enforce")]), confirm_high_only=True)
     with pytest.raises(PolicyViolation, match="enforcement_unavailable"):
-        check_rules(RuleSet(rules=[rule(mode="enforce")]), confirm_high_only=True)
+        check_rules(RuleSet(rules=[rule(module="container", mode="enforce")]), True)
+
+
+def finding(fp: str = "a", module: str = "sast", severity: str = "high") -> GateFinding:
+    return GateFinding(fp, module, severity, "rule", "title", "app.py", 3)
+
+
+def ctx(name: str | None, **kw: Any) -> GateContext:
+    kw = {"severities": ["CRITICAL", "HIGH"], **kw}
+    return GateContext(name, effective({"org": RuleSet(rules=[rule(**kw)])}))
+
+
+@pytest.mark.parametrize(
+    ("patterns", "branch", "ok"),
+    [
+        (["main"], "main", True),
+        (["main"], "main2", False),
+        (["release/*"], "release/1.2", True),
+        (["release/*"], "release", False),
+        (["*"], "feature/a/b", True),
+    ],
+)
+def test_branch_patterns(patterns: list[str], branch: str, ok: bool) -> None:
+    assert branch_matches(patterns, branch) is ok
+
+
+def test_gate_selects_exact_severity_branch_and_module() -> None:
+    contexts = [ctx(None, severities=["HIGH"], mode="enforce")]
+    hits = evaluate(
+        [finding("a"), finding("b", severity="critical"), finding("c", module="sca")],
+        contexts,
+        "main",
+        set(),
+        set(),
+    )
+    # "High only" does not include Critical, and the rule is for SAST only.
+    assert [h.finding.fingerprint for h in hits] == ["a"] and hits[0].mode == "enforce"
+    assert evaluate([finding()], contexts, "feature/x", set(), set()) == []
+
+
+def test_gate_baselines_and_triage() -> None:
+    diff = [ctx(None, mode="enforce")]
+    full = [ctx(None, mode="enforce", baseline="all_findings")]
+    # Differential: what is already open on the default branch does not block.
+    assert evaluate([finding("a")], diff, "main", {"a"}, set()) == []
+    assert len(evaluate([finding("a")], full, "main", {"a"}, set())) == 1
+    # Accepted risk and false positive never block, whatever the baseline.
+    assert evaluate([finding("a")], full, "main", set(), {"a"}) == []
+
+
+def test_gate_strictest_system_wins_and_reports_once() -> None:
+    contexts = [ctx("Loja"), ctx("Pagamentos", mode="enforce")]
+    [hit] = evaluate([finding()], contexts, "main", set(), set())
+    assert (hit.mode, hit.system_name) == ("enforce", "Pagamentos")
+    [hit] = evaluate([finding()], [ctx("Loja")], "main", set(), set())
+    assert hit.mode == "monitor"
 
 
 @pytest.mark.parametrize(

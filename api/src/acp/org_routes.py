@@ -478,13 +478,16 @@ def list_audit(
     ctx: Annotated[OrgContext, Depends(require(Perm.AUDIT_READ))],
     before: Annotated[int | None, Query(ge=1)] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    action: Annotated[str | None, Query(max_length=64, pattern=r"^[a-z_]+(\.[a-z_]+)?$")] = None,
 ) -> list[AuditOut]:
+    """`action` filters by an exact action ("system.create") or its family ("system")."""
     rows = ctx.db.execute(
         text(
             "SELECT id, actor, action, target, detail, occurred_at FROM audit_event "
             "WHERE org_id = :o AND (CAST(:b AS bigint) IS NULL OR id < :b) "
+            "AND (CAST(:a AS text) IS NULL OR action = :a OR split_part(action, '.', 1) = :a) "
             "ORDER BY id DESC LIMIT :l"
         ),
-        {"o": ctx.org_id, "b": before, "l": limit},
+        {"o": ctx.org_id, "b": before, "l": limit, "a": action},
     ).all()
     return [AuditOut(**r._mapping) for r in rows]

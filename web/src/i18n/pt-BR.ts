@@ -18,6 +18,7 @@ export const ptBR = {
     retry: "Tentar novamente",
   },
   overview: {
+    recent: "Atividade recente", recentAll: "Ver toda a auditoria",
     title: "Visão geral",
     intro: "Estado real das capacidades da plataforma neste ambiente.",
     capabilities: "Capacidades",
@@ -107,6 +108,11 @@ export const ptBR = {
     when: "Quando", action: "Ação", actor: "Autor", detail: "Detalhes",
     target: "Alvo:", loadMore: "Carregar eventos anteriores", export: "Exportar CSV (eventos exibidos)", loadingMore: "Carregando…",
     count_one: "{{count}} evento exibido", count_other: "{{count}} eventos exibidos",
+    family: "Tipo de ação",
+    families: {
+      auth: "Login e logout", member: "Membros", invitation: "Convites", system: "Sistemas", asset: "Ativos",
+      policy: "Políticas", code: "Análise de código", finding: "Vulnerabilidades", org: "Organização", consultant: "Consultores",
+    },
     actions: {
       org_create: "Organização criada", org_update: "Organização atualizada",
       invitation_create: "Convite enviado", invitation_revoke: "Convite revogado",

@@ -18,8 +18,8 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | 1 | HSTS quando servido por HTTPS | segurança (headers) | médio | baixo | baixo | feito |
 | 2 | `/auth/login` sem autenticação grava uma linha em `oidc_login` por chamada e nada apaga as expiradas: crescimento ilimitado da tabela (DoS de armazenamento). Precisa de limpeza (migração + GRANT DELETE + política RLS) e/ou rate limit | segurança (OIDC) | alto | médio | médio (toca RLS/migração) | feito |
 | 3 | Sessões expiradas/revogadas em `user_session` também nunca são removidas | higiene de dados | médio | médio | médio | feito (junto com o 2) |
-| 4 | Cookies com prefixo `__Host-` em HTTPS (`__Host-acp_session`, `__Host-acp_csrf`) impedem sobrescrita por subdomínio | segurança (sessão) | médio | baixo | médio (muda nomes de cookie lidos pela web; ADR-0015) | PR aberto (aprovado 2026-12-17) |
-| 5 | Logout e login não geram evento de auditoria por organização | auditoria | baixo | baixo | baixo | PR aberto (`auth.login`/`auth.logout` em cada org do membro) |
+| 4 | Cookies com prefixo `__Host-` em HTTPS (`__Host-acp_session`, `__Host-acp_csrf`) impedem sobrescrita por subdomínio | segurança (sessão) | médio | baixo | médio (muda nomes de cookie lidos pela web; ADR-0015) | feito (aprovado 2026-12-17) |
+| 5 | Logout e login não geram evento de auditoria por organização | auditoria | baixo | baixo | baixo | feito (`auth.login`/`auth.logout` em cada org do membro) |
 | 6 | Medir cobertura (pytest-cov / vitest coverage) na CI para impedir regressão | testes | médio | baixo | baixo (dependência dev nova, leve) | feito (API: pytest-cov, piso 90%, medido 92,6% com branches) |
 | 7 | Testes unitários do `OidcClient` sem rede (issuer divergente, `azp`, nonce, alg `none`/HS256, kid desconhecido) | testes (OIDC) | médio | baixo | baixo | feito (+ exige `azp` quando há vários `aud`) |
 | 9 | Transação de `org_context` só fazia commit DEPOIS da resposta (escopo padrão "request" do FastAPI para dependências com `yield`): cliente recebia 2xx mesmo se o commit falhasse, e a requisição seguinte podia não ver a linha (404 intermitente no E2E) | bug/consistência | alto | baixo | baixo | feito |
@@ -44,7 +44,10 @@ de contratos de API, de ADRs ou do escopo do roadmap (M5+) são propostas aqui e
 | U14 | Auditoria legível: ação com nome traduzido, detalhes chave/valor, autor pelo nome do membro, “Carregar eventos anteriores” e exportação CSV (com neutralização de fórmulas) | feito |
 | U15 | Título da aba do navegador segue o h1 de cada página (WCAG 2.4.2) | feito |
 | U16 | Exportar CSV do Inventário (filtros aplicados), helper CSV comum com proteção contra injeção de fórmulas | feito |
-| U17 | Exportar CSV de Sistemas (responsáveis, criticidade, nº de ativos) | PR aberto |
+| U17 | Exportar CSV de Sistemas (responsáveis, criticidade, nº de ativos) | feito |
+| U18 | Auditoria filtrável por tipo de ação (API: parâmetro opcional `action`, exato ou família) | PR aberto |
+| U19 | “Atividade recente” na Visão geral (últimos 5 eventos, só para quem lê auditoria) | PR aberto |
+| T1 | Testes do `acp.dbcheck` (diff do manifesto, invariantes de RLS, CLI): cobertura 62% → 93% | PR aberto |
 
 ## Feito
 

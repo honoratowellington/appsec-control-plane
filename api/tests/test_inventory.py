@@ -54,6 +54,12 @@ def test_system_lifecycle_and_audit(org: tuple[User, str]) -> None:
     )
     actions = [e["action"] for e in admin.get(f"/v1/orgs/{org_id}/audit").json()]
     assert {"system.create", "system.update"} <= set(actions)
+    family = [e["action"] for e in admin.get(f"/v1/orgs/{org_id}/audit?action=system").json()]
+    assert family and all(a.startswith("system.") for a in family)
+    exact = admin.get(f"/v1/orgs/{org_id}/audit?action=system.update").json()
+    assert [e["action"] for e in exact] == ["system.update"]
+    for bad in ("system%", "sys.*", "a.b.c", "x" * 65):
+        assert admin.get(f"/v1/orgs/{org_id}/audit", params={"action": bad}).status_code == 422
 
 
 def test_owner_must_be_active_member(org: tuple[User, str], user: Callable[..., User]) -> None:

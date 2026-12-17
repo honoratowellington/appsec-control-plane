@@ -8,9 +8,11 @@ import { EmptyState } from "../components/EmptyState";
 import { downloadCsv, toCsv, today } from "../components/csv";
 
 const PAGE = 50;
+/** Action families the API filters by (`?action=system` matches every `system.*`). */
+export const AUDIT_FAMILIES = ["auth", "member", "invitation", "system", "asset", "policy", "code", "finding", "org", "consultant"] as const;
 
 /** Readable name for an audit action; unknown actions fall back to their code. */
-function useActionLabel() {
+export function useActionLabel() {
   const { t, i18n } = useTranslation();
   return (action: string) => {
     const key = `audit.actions.${action.replace(/\./g, "_")}`;
@@ -47,7 +49,9 @@ export function Audit() {
   const label = useActionLabel();
   const allowed = !!org && CAN.readAudit(org.role);
   const base = allowed ? `/v1/orgs/${org.id}/audit` : null;
-  const [load, retry] = useApi<AuditEvent[]>(base ? `${base}?limit=${PAGE}` : null);
+  const [family, setFamily] = useState("");
+  const filter = family ? `&action=${family}` : "";
+  const [load, retry] = useApi<AuditEvent[]>(base ? `${base}?limit=${PAGE}${filter}` : null);
   // Members name the actors; consultants, support staff and the CLI are not members and keep their id.
   const [members] = useApi<Member[]>(allowed ? `/v1/orgs/${org.id}/members` : null);
   const names = new Map(
@@ -68,7 +72,7 @@ export function Audit() {
     if (!base || !last) return;
     setMore("loading");
     try {
-      const page = await api<AuditEvent[]>("GET", `${base}?limit=${PAGE}&before=${last.id}`);
+      const page = await api<AuditEvent[]>("GET", `${base}?limit=${PAGE}&before=${last.id}${filter}`);
       setOlder((o) => [...o, ...page]);
       setMore(page.length < PAGE ? "done" : "idle");
     } catch {
@@ -86,9 +90,19 @@ export function Audit() {
         <p role="alert" className="state state--error">{t("errors.forbidden")}</p>
       ) : (
         <section className="card">
+          <div className="toolbar">
+            <label className="field field--inline"><span>{t("audit.family")}</span>
+              <select value={family} onChange={(e) => setFamily(e.target.value)}>
+                <option value="">{t("common.all")}</option>
+                {AUDIT_FAMILIES.map((f) => <option key={f} value={f}>{t(`audit.families.${f}`)}</option>)}
+              </select></label>
+          </div>
           <LoadState load={load} retry={retry} />
           {load.kind === "ready" && (
-            rows.length === 0 ? <EmptyState title={t("audit.empty")} body={t("audit.emptyBody")} /> : (
+            rows.length === 0 ? (family
+              ? <EmptyState title={t("common.noResults")} body={t("common.noResultsBody")}
+                  action={<button type="button" className="button" onClick={() => setFamily("")}>{t("common.clearFilters")}</button>} />
+              : <EmptyState title={t("audit.empty")} body={t("audit.emptyBody")} />) : (
               <>
                 <div className="table-wrap" tabIndex={0} role="region" aria-label={t("modules.audit")}>
                   <table className="table">

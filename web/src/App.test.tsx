@@ -913,3 +913,41 @@ describe("systems CSV export", () => {
       '"\'+Pagamentos","high","confidential","ana@example.com","","3","active","Checkout"');
   });
 });
+
+describe("audit filter by action type", () => {
+  it("asks the API for one family and offers to clear an empty result", async () => {
+    const A = "/api/v1/orgs/00000000-0000-4000-8000-000000000001/audit";
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      urls.push(url);
+      return new Response("[]", { status: 200 });
+    }));
+    at("/audit", "auditor");
+    const select = await screen.findByRole("combobox", { name: "Tipo de ação" });
+    fireEvent.change(select, { target: { value: "auth" } });
+    await waitFor(() => expect(urls.some((u) => u.startsWith(A) && u.includes("action=auth"))).toBe(true));
+    fireEvent.click(await screen.findByRole("button", { name: "Limpar filtros" }));
+    expect((select as HTMLSelectElement).value).toBe("");
+  });
+});
+
+describe("recent activity on the overview", () => {
+  it("shows the last audit events to roles that read the trail", async () => {
+    mockFetch({
+      "/api/v1/orgs/00000000-0000-4000-8000-000000000001/audit": [
+        { id: 1, actor: "u1", action: "system.create", target: null, detail: {}, occurred_at: "2026-12-16T12:00:00Z" },
+      ],
+    });
+    at("/", "appsec");
+    expect(await screen.findByRole("heading", { name: "Atividade recente" })).toBeTruthy();
+    expect(screen.getByText("Sistema cadastrado")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Ver toda a auditoria" }).getAttribute("href")).toBe("/audit");
+  });
+
+  it("stays hidden from developers", async () => {
+    mockFetch({});
+    at("/", "developer");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("heading", { name: "Atividade recente" })).toBeNull();
+  });
+});

@@ -19,6 +19,7 @@ import { ModulePage } from "./pages/ModulePage";
 import { NotFound } from "./pages/NotFound";
 import { Overview } from "./pages/Overview";
 import { OverviewStats } from "./pages/OverviewStats";
+import { RecentActivity } from "./pages/RecentActivity";
 import { Policies } from "./pages/Policies";
 import { SignIn } from "./pages/SignIn";
 import { SystemDetail } from "./pages/SystemDetail";
@@ -55,7 +56,7 @@ export function App() {
       <Route path="/owner/*" element={<OwnerConsole />} />
       <Route element={<AppShell />}>
         <Route path="/consultant" element={<Consultant />} />
-        <Route index element={<Overview extra={<><OverviewStats /><GettingStarted /></>} />} />
+        <Route index element={<Overview extra={<><OverviewStats /><GettingStarted /><RecentActivity /></>} />} />
         <Route path="/help/:id" element={<Help />} />
         <Route path="/invite" element={<Invite />} />
         <Route path="/systems/:id" element={<SystemDetail />} />

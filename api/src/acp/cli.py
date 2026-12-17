@@ -10,6 +10,13 @@ Every change is written to platform_audit_event. The person must have signed in 
     python -m acp.cli sessions revoke --email someone@example.com --reason "laptop perdido"
     python -m acp.cli user disable --email someone@example.com --reason "conta comprometida"
     python -m acp.cli user enable --email someone@example.com --reason "credenciais trocadas"
+    python -m acp.cli org list
+    python -m acp.cli org delete --org-id <uuid> --confirm-name "<nome exato>" \
+        --reason "fim do contrato" [--yes] [--without-export]
+
+`org delete` without --yes only shows what would be deleted. With --yes it deletes the
+organization and everything it holds, in one transaction, only if its contract is "ended" in
+the Owner console (docs/ops/RUNBOOK-INCIDENTES.md, "Encerramento de cliente").
 """
 
 import argparse
@@ -21,6 +28,8 @@ import uuid
 from typing import Any
 
 from sqlalchemy import Connection, Engine, create_engine, text
+
+from acp import org_purge
 
 
 def _engine() -> Engine:
@@ -143,6 +152,80 @@ def _user(c: Connection, args: argparse.Namespace) -> int:
     return 0
 
 
+def _org(c: Connection, args: argparse.Namespace) -> int:
+    if args.action == "list":
+        for r in c.execute(
+            text("SELECT id, name, created_at FROM organization ORDER BY created_at")
+        ):
+            print(f"{r.id}\t{r.created_at:%Y-%m-%d}\t{r.name}")
+        return 0
+    try:
+        org_id = uuid.UUID(args.org_id)
+    except ValueError:
+        print("--org-id is not a UUID.", file=sys.stderr)
+        return 2
+    p = org_purge.plan(c, org_id)
+    if p is None:
+        print("Organization not found.", file=sys.stderr)
+        return 2
+    print(f"Organization: {p.name} ({p.org_id})")
+    print(f"Contract: {p.contract_status or 'none'}{' · demonstration' if p.demo else ''}")
+    print(f"Last export by the customer: {p.last_export_at or 'never'}")
+    for t, n in p.rows.items():
+        if n:
+            print(f"  {t}: {n}")
+    print(f"Accounts that exist only for this organization: {len(p.users)}")
+    if args.confirm_name != p.name:
+        print("--confirm-name does not match the organization name exactly.", file=sys.stderr)
+        return 2
+    if p.contract_status != "ended" and not p.demo:
+        print("The contract must be 'ended' in the Owner console before deleting.", file=sys.stderr)
+        return 2
+    if p.last_export_at is None and not (args.without_export or p.demo):
+        print(
+            "The customer never exported its data. Ask for the export first, or pass "
+            "--without-export if they declined it.",
+            file=sys.stderr,
+        )
+        return 2
+    if not args.yes:
+        print("Dry run: nothing deleted. Repeat with --yes to delete.")
+        return 0
+    result = org_purge.purge(c, p)
+    c.execute(
+        text(
+            "INSERT INTO platform_audit_event (actor, action, target, detail) "
+            "VALUES (:a, 'org.delete', :t, CAST(:d AS jsonb))"
+        ),
+        {
+            "a": _actor(),
+            "t": f"org:{p.org_id}",
+            "d": json.dumps(
+                {
+                    "name": p.name,
+                    "reason": args.reason,
+                    "demo": p.demo,
+                    "contract": p.contract_status,
+                    "last_export_at": p.last_export_at,
+                    "rows": result.rows,
+                    "users_deleted": len(result.users_deleted),
+                    "users_kept": len(result.users_kept),
+                }
+            ),
+        },
+    )
+    print(f"Deleted {sum(result.rows.values())} rows.")
+    if result.users_deleted:
+        print("Accounts deleted here. Delete them in Keycloak too (Users > search > Delete):")
+        for e in result.users_deleted:
+            print(f"  {e}")
+    if result.users_kept:
+        print("Accounts kept (still referenced elsewhere):")
+        for e in result.users_kept:
+            print(f"  {e}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="acp.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -158,13 +241,32 @@ def main(argv: list[str] | None = None) -> int:
     us.add_argument("action", choices=["disable", "enable"])
     us.add_argument("--email", required=True)
     us.add_argument("--reason", required=True)
+    og = sub.add_parser("org", help="list organizations or delete one at the end of a contract")
+    og.add_argument("action", choices=["list", "delete"])
+    og.add_argument("--org-id")
+    og.add_argument("--confirm-name", help="the organization name, exactly")
+    og.add_argument("--reason")
+    og.add_argument("--yes", action="store_true", help="delete (without it: dry run)")
+    og.add_argument(
+        "--without-export", action="store_true", help="the customer declined the export"
+    )
     args = p.parse_args(argv)
+    if args.cmd == "org" and args.action == "delete":
+        if not (args.org_id and args.confirm_name is not None and args.reason):
+            p.error("--org-id, --confirm-name and --reason are required")
+        if len(args.reason.strip()) < 10:
+            p.error("--reason needs at least 10 characters")
     if args.cmd == "platform-role" and args.action != "list" and not (args.email and args.role):
         p.error("--email and --role are required")
     if args.cmd in ("sessions", "user") and len(args.reason.strip()) < 10:
         p.error("--reason needs at least 10 characters")
 
-    handler = {"platform-role": _platform_role, "sessions": _sessions, "user": _user}[args.cmd]
+    handler = {
+        "platform-role": _platform_role,
+        "sessions": _sessions,
+        "user": _user,
+        "org": _org,
+    }[args.cmd]
     with _engine().begin() as c:
         return handler(c, args)
 

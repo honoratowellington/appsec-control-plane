@@ -38,7 +38,7 @@ Estado em 2026-12-16, na branch do M6, revisto em 2026-12-17 (bloqueio de merge,
 | Req. | Critério | Estado | Evidência |
 |---|---|---|---|
 | SEC-05 | Backup restaurado em ambiente segregado | Atende | Exercício 1 e 2 em `docs/ops/EXERCICIO-2026-12-16.md`; `test_restore.py` no CI |
-| SEC-06 | Revogação e retenção verificadas | Atende, com lacuna | Testes de remoção, revogação, desativação e logout; tabela de retenção e encerramento de cliente no runbook; exportação (`test_export.py`). Falta apagar a organização |
+| SEC-06 | Revogação e retenção verificadas | Atende, com lacuna | Testes de remoção, revogação, desativação e logout; tabela de retenção e encerramento de cliente no runbook; exportação (`test_export.py`) e exclusão da organização pela CLI (`test_org_delete.py`) |
 | SEC-08 | Runbook e comunicação em exercício controlado | Parcial | Runbook escrito e contenção exercitada no stack (exercício 3). Comunicação não foi testada com pessoas |
 
 ## Testes executados em 2026-12-17
@@ -72,7 +72,7 @@ Ordenados por impacto para a primeira POC.
 3. **Backup manual, sem agenda, sem cópia externa e sem PITR.** RPO e RTO não estão definidos. Mitigação: backup diário agendado e cifrado fora da máquina antes de ter dados reais.
 4. **Ambiente da POC não definido.** O compose é de desenvolvimento: Keycloak em `start-dev`, senhas de desenvolvimento nos roles do banco, imagens fixadas por tag e não por digest, sem TLS. Não exponha esse stack.
 5. **Nenhum teste em Windows real.** Scripts e compose foram executados em Linux (PowerShell 7). Docker Desktop e Windows PowerShell 5.1 ainda não.
-6. **Encerramento de cliente incompleto.** Exportação e corte de acesso existem (runbook). Falta excluir a organização e definir o prazo de retenção da auditoria após o contrato. Relevante para a LGPD antes de dados reais.
+6. **Encerramento de cliente pela CLI.** Exportação, corte de acesso e exclusão existem (runbook). A exclusão é manual, pelo operador, e as contas também precisam ser apagadas à mão no Keycloak. Os dados somem dos backups só quando a retenção vence (14 dias). A auditoria da organização vai junto com ela; o prazo de retenção pós-contrato ainda deve constar no termo com o cliente.
 11. **Bloqueio de merge depende do cliente.** O check roda na CI dele: quem administra o repositório pode desligá-lo, e PRs de forks falham sem o segredo. Só a integração com GitHub App (v0.4) resolve de forma atestada.
 7. **Credenciais do migrator são o ponto mais sensível.** Elas criam Owners, desativam contas e leem todos os clientes através das políticas do definer. Guarde-as fora da máquina da aplicação e use-as só pela CLI.
 8. **Comunicação de incidente não exercitada** com pessoas e prazos reais. Não há canal de contato combinado com o cliente.

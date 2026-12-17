@@ -885,3 +885,31 @@ describe("inventory CSV export", () => {
       '"\'-cmd","repository","github","github:acme/api","","Pagamentos; Loja","not_monitored","active"');
   });
 });
+
+describe("CSRF cookie over HTTPS", () => {
+  it("sends the __Host- prefixed token", async () => {
+    // jsdom runs on http and (correctly) refuses to store __Host- cookies, so stub the read.
+    const spy = vi.spyOn(document, "cookie", "get").mockReturnValue("theme=dark; __Host-acp_csrf=hosttok");
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { api } = await import("./api");
+    await api("POST", "/v1/x", {});
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect((init.headers as Record<string, string>)["X-CSRF-Token"]).toBe("hosttok");
+    spy.mockRestore();
+  });
+});
+
+describe("systems CSV export", () => {
+  it("includes owners and asset count, formula-safe", async () => {
+    const { systemsCsv } = await import("./pages/Systems");
+    const csv = systemsCsv([{
+      id: "s1", name: "+Pagamentos", description: "Checkout", criticality: "high", data_classification: "confidential",
+      business_owner_id: null, technical_owner_id: null, business_owner_email: "ana@example.com",
+      technical_owner_email: null, status: "active", decommissioned_at: null, decommission_reason: null,
+      version: 1, asset_count: 3,
+    }]);
+    expect(csv.trim().split("\r\n")[1]).toBe(
+      '"\'+Pagamentos","high","confidential","ana@example.com","","3","active","Checkout"');
+  });
+});

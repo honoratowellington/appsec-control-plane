@@ -15,8 +15,6 @@ from acp.db import bind, scoped_session
 from acp.rbac import Perm, Role, allowed
 from acp.tokens import digest, matches
 
-SESSION_COOKIE = "acp_session"
-CSRF_COOKIE = "acp_csrf"
 CSRF_HEADER = "x-csrf-token"
 UNSAFE = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
@@ -59,7 +57,7 @@ def principal(
 ) -> Principal:
     """Resolve the session cookie. Unsafe methods also need Origin and CSRF token."""
     check_origin(request, settings)
-    raw = request.cookies.get(SESSION_COOKIE)
+    raw = request.cookies.get(settings.session_cookie)
     if not raw or len(raw) > 128:
         raise problem(401, "unauthenticated")
     token_hash = digest(raw)

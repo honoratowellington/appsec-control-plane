@@ -467,3 +467,59 @@ def test_default_mfa_requirement_is_configurable(pg: dict[str, Engine], idp: Fak
     org = u.post("/v1/orgs", {"name": "Local dev"}).json()
     assert org["mfa_required"] is False
     assert u.get(f"/v1/orgs/{org['id']}").status_code == 200
+
+
+def test_login_and_logout_are_audited_in_member_orgs(
+    org: tuple[User, str], user: Callable[..., User], app: FastAPI, idp: FakeIdp
+) -> None:
+    admin, org_id = org
+    member = user()
+    join(admin, org_id, member, "developer")
+    outsider = user()
+    assert member.post("/auth/logout").status_code == 204
+    again = TestClient(app, base_url="http://127.0.0.1")
+    assert idp.login(again, member.sub, member.email).status_code == 303
+    events = admin.get(f"/v1/orgs/{org_id}/audit?limit=50").json()
+    mine = [(e["action"], e["detail"]) for e in events if e["actor"] == str(member.id)]
+    assert ("auth.logout", {}) in mine
+    assert ("auth.login", {"amr": ["pwd", "otp"]}) in mine
+    assert all(e["actor"] != str(outsider.id) for e in events)
+
+
+def test_https_uses_host_prefixed_cookies(pg: dict[str, Engine], idp: FakeIdp) -> None:
+    https = "https://acp.example.com"
+    settings = Settings(
+        public_url=https,
+        allowed_hosts=["acp.example.com"],
+        allowed_origins=[https],
+        oidc_issuer=ISSUER,
+        oidc_client_id=CLIENT_ID,
+        oidc_client_secret=CLIENT_SECRET,
+    )
+    oidc = OidcClient(
+        ISSUER,
+        CLIENT_ID,
+        CLIENT_SECRET,
+        settings.redirect_uri,
+        http=httpx2.Client(transport=idp.transport),
+    )
+    c = TestClient(create_app(settings, engine=pg["app"], oidc=oidc), base_url=https)
+    r = idp.login(c, f"host-{uuid.uuid4().hex[:6]}", "host@example.com")
+    cookies = r.headers.get_list("set-cookie")
+    for name in ("__Host-acp_session=", "__Host-acp_csrf="):
+        header = next(h for h in cookies if h.startswith(name))
+        # Browsers only accept __Host- with Secure, Path=/ and no Domain.
+        assert "Secure" in header and "Path=/" in header and "Domain" not in header
+    assert not any(h.startswith("acp_session=") for h in cookies)
+    me = c.get("/v1/me")
+    assert me.status_code == 200
+    # The unprefixed name is no longer honoured over HTTPS.
+    raw = c.cookies.get("__Host-acp_session")
+    plain = TestClient(c.app, base_url=https)
+    plain.cookies.set("acp_session", raw)
+    assert plain.get("/v1/me").status_code == 401
+    csrf = c.cookies.get("__Host-acp_csrf", "")
+    out = c.post("/auth/logout", headers={"Origin": https, "X-CSRF-Token": csrf})
+    assert out.status_code == 204, out.text
+    cleared = out.headers.get_list("set-cookie")
+    assert any(h.startswith("__Host-acp_session=") and "Secure" in h for h in cleared)

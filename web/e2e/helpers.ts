@@ -33,7 +33,7 @@ export async function createOrg(page: Page, name: string): Promise<string> {
 /** API call with the session cookie and the CSRF token, as the app does. */
 export async function call(page: Page, method: string, path: string, data?: unknown): Promise<any> {
   const cookies = await page.context().cookies(BASE);
-  const csrf = cookies.find((c) => c.name === "acp_csrf")?.value ?? "";
+  const csrf = cookies.find((c) => c.name.replace(/^__Host-/, "") === "acp_csrf")?.value ?? "";
   const r = await page.request.fetch(`${BASE}/api${path}`, {
     method, data, headers: { "X-CSRF-Token": decodeURIComponent(csrf), Origin: BASE },
   });

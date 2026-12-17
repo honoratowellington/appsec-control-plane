@@ -11,6 +11,16 @@ import { CritBadge, errorText, Forbidden, Stat } from "./common";
 import { LoadState } from "./States";
 import { EmptyState } from "../components/EmptyState";
 import { useToast } from "../components/Toast";
+import { downloadCsv, toCsv, today } from "../components/csv";
+
+/** CSV of the systems shown, with the same filters as the table. */
+export function systemsCsv(rows: SystemSummary[]): string {
+  return toCsv(
+    ["name", "criticality", "data_classification", "business_owner", "technical_owner", "assets", "status", "description"],
+    rows.map((x) => [x.name, x.criticality, x.data_classification, x.business_owner_email ?? "",
+      x.technical_owner_email ?? "", String(x.asset_count), x.status, x.description]),
+  );
+}
 
 export function Systems() {
   const { t } = useTranslation();
@@ -76,6 +86,11 @@ export function Systems() {
           </label>
           <label className="checkbox"><input type="checkbox" checked={unclassified}
             onChange={(e) => setUnclassified(e.target.checked)} /> {t("systems.onlyUnclassified")}</label>
+          {load.kind === "ready" && load.data.length > 0 && (
+            <button type="button" className="button"
+              onClick={() => downloadCsv(`sistemas-${today()}.csv`, systemsCsv(load.data))}>
+              {t("systems.export")}</button>
+          )}
         </div>
         <LoadState load={load} retry={retry} />
         {load.kind === "ready" && (load.data.length === 0 ? (

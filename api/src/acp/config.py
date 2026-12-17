@@ -42,6 +42,20 @@ class Settings(BaseSettings):
         return self.public_url.startswith("https://")
 
     @property
+    def cookie_prefix(self) -> str:
+        """`__Host-` over HTTPS: the browser then requires Secure, Path=/ and no Domain, so a
+        sibling subdomain cannot plant or overwrite the session (ADR-0015)."""
+        return "__Host-" if self.cookie_secure else ""
+
+    @property
+    def session_cookie(self) -> str:
+        return f"{self.cookie_prefix}acp_session"
+
+    @property
+    def csrf_cookie(self) -> str:
+        return f"{self.cookie_prefix}acp_csrf"
+
+    @property
     def redirect_uri(self) -> str:
         return f"{self.public_url}/api/auth/callback"
 

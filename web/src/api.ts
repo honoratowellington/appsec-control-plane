@@ -7,7 +7,8 @@ export class ApiError extends Error {
 }
 
 function csrfToken(): string {
-  const m = document.cookie.match(/(?:^|;\s*)acp_csrf=([^;]+)/);
+  // Over HTTPS the server names it __Host-acp_csrf (ADR-0015).
+  const m = document.cookie.match(/(?:^|;\s*)(?:__Host-)?acp_csrf=([^;]+)/);
   return m ? decodeURIComponent(m[1]) : "";
 }
 

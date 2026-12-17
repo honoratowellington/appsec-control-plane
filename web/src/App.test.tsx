@@ -885,3 +885,17 @@ describe("inventory CSV export", () => {
       '"\'-cmd","repository","github","github:acme/api","","Pagamentos; Loja","not_monitored","active"');
   });
 });
+
+describe("CSRF cookie over HTTPS", () => {
+  it("sends the __Host- prefixed token", async () => {
+    // jsdom runs on http and (correctly) refuses to store __Host- cookies, so stub the read.
+    const spy = vi.spyOn(document, "cookie", "get").mockReturnValue("theme=dark; __Host-acp_csrf=hosttok");
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { api } = await import("./api");
+    await api("POST", "/v1/x", {});
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect((init.headers as Record<string, string>)["X-CSRF-Token"]).toBe("hosttok");
+    spy.mockRestore();
+  });
+});

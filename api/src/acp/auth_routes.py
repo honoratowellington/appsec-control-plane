@@ -15,8 +15,6 @@ from acp import audit
 from acp.config import Settings
 from acp.db import bind, scoped_session, tenant_session
 from acp.deps import (
-    CSRF_COOKIE,
-    SESSION_COOKIE,
     Principal,
     engine_dep,
     principal,
@@ -176,7 +174,7 @@ def callback(
     response = RedirectResponse(f"{settings.public_url}{login_row.next_path}", status_code=303)
     max_age = int(timedelta(minutes=settings.session_ttl_minutes).total_seconds())
     response.set_cookie(
-        SESSION_COOKIE,
+        settings.session_cookie,
         session_raw,
         max_age=max_age,
         httponly=True,
@@ -185,7 +183,7 @@ def callback(
         path="/",
     )
     response.set_cookie(
-        CSRF_COOKIE,
+        settings.csrf_cookie,
         csrf_raw,
         max_age=max_age,
         httponly=False,
@@ -198,6 +196,7 @@ def callback(
 
 @router.post("/logout", status_code=204)
 def logout(
+    settings: Annotated[Settings, Depends(settings_dep)],
     who: Annotated[Principal, Depends(principal)],
     engine: Annotated[Engine, Depends(engine_dep)],
 ) -> Response:
@@ -208,6 +207,6 @@ def logout(
         )
     audit_in_member_orgs(engine, who.user_id, "auth.logout", {})
     response = Response(status_code=204)
-    response.delete_cookie(SESSION_COOKIE, path="/")
-    response.delete_cookie(CSRF_COOKIE, path="/")
+    for name in (settings.session_cookie, settings.csrf_cookie):
+        response.delete_cookie(name, path="/", secure=settings.cookie_secure)
     return response

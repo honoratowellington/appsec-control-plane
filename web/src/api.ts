@@ -79,6 +79,7 @@ export const CAN = {
   readFindings: (r: RoleName) => r !== "billing",
   triageFindings: (r: RoleName) => r === "org_admin" || r === "appsec",
   manageCode: (r: RoleName) => r === "org_admin" || r === "appsec",
+  exportOrg: (r: RoleName) => r === "org_admin",
 };
 
 export type Criticality = "unclassified" | "low" | "medium" | "high" | "critical";

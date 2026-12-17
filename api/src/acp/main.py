@@ -13,8 +13,10 @@ from acp import (
     code_routes,
     consultant_routes,
     demo_routes,
+    export_routes,
     gate_routes,
     inventory_routes,
+    log_redaction,
     org_routes,
     platform_routes,
     policy_routes,
@@ -77,6 +79,7 @@ def create_app(
     oidc: OidcClient | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
+    log_redaction.install()
     docs = settings.environment == "development"
     app = FastAPI(
         title="AppSec Control Plane API",
@@ -113,6 +116,7 @@ def create_app(
     app.include_router(code_routes.router)
     app.include_router(code_routes.ingest_router)
     app.include_router(gate_routes.router)
+    app.include_router(export_routes.router)
     app.include_router(gate_routes.ingest_router)
 
     @app.get("/health", response_model=Health)

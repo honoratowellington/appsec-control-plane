@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { api, ApiError, CAN, ROLES, type ConsultantGrant, type Invitation, type Member, type Org, type RoleName } from "../api";
+import { downloadText, today } from "../components/csv";
 import { useDialog } from "../components/Dialog";
 import { useSession } from "../session";
 import { useApi } from "../useApi";
@@ -35,8 +36,38 @@ export function Admin() {
         <Members org={org} />
         {CAN.manageMembers(org.role) && <Invitations org={org} />}
         <ConsultantGrants org={org} />
+        {CAN.exportOrg(org.role) && <OrgExport org={org} />}
       </div>
     </>
+  );
+}
+
+/** Everything the organization holds, in one JSON file (LGPD, end of contract). Audited. */
+function OrgExport({ org }: { org: Org }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  async function run() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const data = await api<unknown>("GET", `/v1/orgs/${org.id}/export`);
+      downloadText(`organizacao-${today()}.json`, JSON.stringify(data, null, 1), "application/json");
+      setMsg({ tone: "ok", text: t("admin.exportDone") });
+    } catch (e) {
+      setMsg({ tone: "error", text: errorText(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="card" aria-labelledby="export-h">
+      <h2 id="export-h">{t("admin.exportTitle")}</h2>
+      <p className="small">{t("admin.exportBody")}</p>
+      <p className="small muted">{t("admin.exportExcluded")}</p>
+      {msg && <p role={msg.tone === "error" ? "alert" : "status"} className={msg.tone === "error" ? "state state--error" : "muted"}>{msg.text}</p>}
+      <button type="button" onClick={() => void run()} disabled={busy}>{busy ? t("state.loading") : t("admin.exportButton")}</button>
+    </section>
   );
 }
 

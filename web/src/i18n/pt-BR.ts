@@ -76,6 +76,11 @@ export const ptBR = {
     invalid: "Convite inválido, expirado, já usado ou destinado a outro e-mail.",
   },
   admin: {
+    exportTitle: "Dados da organização",
+    exportBody: "Baixe tudo o que a organização tem aqui num arquivo JSON: membros, sistemas, inventário, políticas, vulnerabilidades, análises, checks de pull request e auditoria. Use antes de encerrar o contrato ou para atender um pedido de titular (LGPD). O download fica registrado na auditoria.",
+    exportExcluded: "Não vão no arquivo: hashes de tokens, sessões e convites.",
+    exportButton: "Baixar dados (JSON)",
+    exportDone: "Arquivo gerado. O download foi registrado na auditoria.",
     security: "Segurança da organização",
     mfa: "Segundo fator (MFA)",
     mfaOn: "Obrigatório",
@@ -132,6 +137,8 @@ export const ptBR = {
       code_repository_enable: "Repositório conectado à análise de código", code_repository_disable: "Repositório desconectado da análise de código",
       code_repository_update: "Branch padrão da análise alterada", code_token_rotate: "Token de envio trocado",
       code_scan_ingest: "Análise de código recebida", finding_triage: "Triagem de vulnerabilidade",
+      code_gate_block: "Pull request bloqueado pela política", org_export: "Dados da organização exportados",
+      finding_sla_update: "Prazos de correção alterados",
     },
   },
   errors: {

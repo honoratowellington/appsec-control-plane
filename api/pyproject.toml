@@ -59,6 +59,7 @@ mypy_path = "src"
 # Fixtures imported from test_identity are re-bound as test parameters.
 "tests/test_inventory.py" = ["F811"]
 "tests/test_gate.py" = ["F811"]
+"tests/test_export.py" = ["F811"]
 "tests/test_policies.py" = ["F811"]
 "tests/test_search.py" = ["F811"]
 "tests/test_demo.py" = ["F811"]

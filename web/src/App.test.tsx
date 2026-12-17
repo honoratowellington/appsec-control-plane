@@ -144,6 +144,7 @@ describe("administration (IAM-02)", () => {
     at("/admin", "org_admin");
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Papel de dev@example.com" })).toBeTruthy());
     expect(screen.getByRole("button", { name: "Convidar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Baixar dados (JSON)" })).toBeTruthy();
   });
 
   it("shows read-only roles to an auditor, without invitations", async () => {
@@ -156,6 +157,7 @@ describe("administration (IAM-02)", () => {
     await waitFor(() => expect(screen.getByText("a@example.com")).toBeTruthy());
     expect(screen.queryByRole("combobox", { name: /Papel de/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Convidar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Baixar dados (JSON)" })).toBeNull();
   });
 });
 

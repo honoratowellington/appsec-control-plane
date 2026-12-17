@@ -78,6 +78,11 @@ export const enUS: Messages = {
     invalid: "Invitation invalid, expired, already used or addressed to another e-mail.",
   },
   admin: {
+    exportTitle: "Organization data",
+    exportBody: "Download everything the organization holds here as one JSON file: members, systems, inventory, policies, vulnerabilities, analyses, pull request checks and audit. Use it before ending the contract or to answer a data subject request (LGPD). The download is recorded in the audit log.",
+    exportExcluded: "Not included: token, session and invitation hashes.",
+    exportButton: "Download data (JSON)",
+    exportDone: "File generated. The download was recorded in the audit log.",
     security: "Organization security",
     mfa: "Second factor (MFA)",
     mfaOn: "Required",
@@ -134,6 +139,8 @@ export const enUS: Messages = {
       code_repository_enable: "Repository connected to code analysis", code_repository_disable: "Repository disconnected from code analysis",
       code_repository_update: "Code analysis default branch changed", code_token_rotate: "Upload token replaced",
       code_scan_ingest: "Code analysis received", finding_triage: "Vulnerability triaged",
+      code_gate_block: "Pull request blocked by policy", org_export: "Organization data exported",
+      finding_sla_update: "Remediation deadlines changed",
     },
   },
   errors: {

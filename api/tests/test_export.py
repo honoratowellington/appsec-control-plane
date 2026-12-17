@@ -53,8 +53,11 @@ def test_only_the_administrator_exports_and_only_their_organization(
         member = user()
         join(admin, org_id, member, role)
         assert member.get(f"/v1/orgs/{org_id}/export").status_code == 403, role
-    assert grant(admin, org_id, consultant).status_code == 201
+    g = grant(admin, org_id, consultant)
+    assert g.status_code == 201
     assert consultant.get(f"/v1/orgs/{org_id}/export").status_code == 403
+    # Leave no active grant behind: the Owner portfolio test counts them platform-wide.
+    assert admin.delete(f"/v1/orgs/{org_id}/consultant-grants/{g.json()['id']}").status_code == 204
     other = user()
     other_org = other.post("/v1/orgs", {"name": "Outra"}).json()["id"]
     mk_system(other, other_org, "Segredo da outra")

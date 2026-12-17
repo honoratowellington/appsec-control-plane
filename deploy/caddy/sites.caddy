@@ -14,7 +14,16 @@
 {$ACP_DOMAIN} {
 	import common_headers
 	encode zstd gzip
-	log
+	log {
+		# SEC-02: the OIDC callback carries a one-time code in the query. Caddy already
+		# redacts Authorization and Cookie headers; this removes the code and state too.
+		format filter {
+			request>uri query {
+				replace code REDACTED
+				replace state REDACTED
+			}
+		}
+	}
 
 	# Per-IP limits (SEC-03). Login is the tightest; the rest covers search and writes.
 	rate_limit {
@@ -63,7 +72,16 @@
 # Keycloak (login): https://{$ACP_AUTH_DOMAIN}
 {$ACP_AUTH_DOMAIN} {
 	import common_headers
-	log
+	log {
+		# SEC-02: Keycloak login steps carry codes in the query.
+		format filter {
+			request>uri query {
+				replace code REDACTED
+				replace session_code REDACTED
+				replace state REDACTED
+			}
+		}
+	}
 
 	# Admin console and the master realm are not public: reach them through an SSH tunnel
 	# (docs/ops/DEPLOY-VPS.md). Only the customer realm is served here.

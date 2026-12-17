@@ -56,8 +56,8 @@ describe("routing", () => {
   });
 
   it("labels not-yet-available modules as planned, without fake data", () => {
-    at("/metrics");
-    expect(screen.getByText("Planejado para a versão 0.6")).toBeTruthy();
+    at("/maturity");
+    expect(screen.getByText("Planejado para a versão 0.7")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });
 
@@ -144,6 +144,7 @@ describe("administration (IAM-02)", () => {
     at("/admin", "org_admin");
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Papel de dev@example.com" })).toBeTruthy());
     expect(screen.getByRole("button", { name: "Convidar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Baixar dados (JSON)" })).toBeTruthy();
   });
 
   it("shows read-only roles to an auditor, without invitations", async () => {
@@ -156,6 +157,7 @@ describe("administration (IAM-02)", () => {
     await waitFor(() => expect(screen.getByText("a@example.com")).toBeTruthy());
     expect(screen.queryByRole("combobox", { name: /Papel de/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Convidar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Baixar dados (JSON)" })).toBeNull();
   });
 });
 
@@ -285,13 +287,31 @@ describe("policy center (POL, ADR-0013)", () => {
     [`GET ${O}/policy-templates`]: template,
   };
 
-  it("states that the policy is desired only and never applied", async () => {
+  it("keeps monitor as the default and offers blocking only where a scanner reports", async () => {
     routes(base);
     at("/policies", "appsec");
     await waitFor(() => expect(screen.getByRole("heading", { name: "Política de Synthetic Org" })).toBeTruthy());
-    expect(screen.getByText("Política desejada, ainda não aplicada.")).toBeTruthy();
-    expect(screen.getAllByText("Monitor").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("radio", { name: /enforce|bloque/i })).toBeNull();
+    expect(screen.getByText(/Monitor é o padrão/)).toBeTruthy();
+    const sast = screen.getByRole("group", { name: "SAST (código)" });
+    expect((within(sast).getByRole("radio", { name: "Monitor: só aponta" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByLabelText("Contêineres"));
+    const container = screen.getByRole("group", { name: "Contêineres" });
+    expect(within(container).queryByRole("radio", { name: "Bloquear o merge" })).toBeNull();
+  });
+
+  it("asks for confirmation before turning blocking on and sends the mode", async () => {
+    const calls = routes({ ...base, [`PUT ${O}/policies/org/org`]: { ...orgPolicy, version: 3 } });
+    at("/policies", "org_admin");
+    const sast = await screen.findByRole("group", { name: "SAST (código)" });
+    fireEvent.click(within(sast).getByRole("radio", { name: "Bloquear o merge" }));
+    expect(screen.getByText(/vão falhar no check da CI/)).toBeTruthy();
+    const save = screen.getByRole("button", { name: "Salvar nova versão" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("Entendi. O check da CI vai falhar nesses casos."));
+    fireEvent.click(save);
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    const put = calls.find((c) => c.method === "PUT")! as { body: { rules: { mode: string }[] } };
+    expect(put.body.rules[0].mode).toBe("enforce");
   });
 
   it("requires explicit confirmation for High only and sends it", async () => {
@@ -717,12 +737,56 @@ describe("code analysis (ADR-0021)", () => {
     });
     at("/findings", "developer");
     expect(await screen.findByRole("link", { name: "Detected a Generic API Key" })).toBeTruthy();
-    expect(screen.getByText(/nunca liberam nem bloqueiam merge/)).toBeTruthy();
+    expect(screen.getByText(/nunca é uma autorização nossa/)).toBeTruthy();
     expect(screen.getByText("config/settings.py:12")).toBeTruthy();
     expect(screen.getByText(/loja-web · gitleaks/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Gerenciar repositório" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: /Críticas abertas/ }));
     await waitFor(() => expect(calls.some((c) => c.path.includes("severity=critical"))).toBe(true));
+  });
+
+  it("shows deadlines, filters overdue findings and links to the dashboard", async () => {
+    const late = { ...finding, due_at: "2026-01-01T10:00:00Z" };
+    const calls = routes({
+      [`GET ${O}/code/summary`]: summary(),
+      [`GET ${O}/findings`]: { total: 1, items: [late] },
+    });
+    at("/findings?overdue=1", "appsec");
+    expect(await screen.findByText(/^Venceu em/)).toBeTruthy();
+    expect((screen.getByLabelText("Só vencidas") as HTMLInputElement).checked).toBe(true);
+    expect(calls.some((c) => c.path.includes("overdue=true") && c.path.includes("sort=due"))).toBe(true);
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Métricas" }).getAttribute("href")).toBe("/metrics");
+  });
+
+  it("renders the metrics dashboard with a table view and lets managers set deadlines", async () => {
+    const trend = [0, 1, 2, 3].map((i) => ({ week_start: `2026-11-${String(23 + i).padStart(2, "0")}`, open: i, new: 1, fixed: 0 }));
+    const sev = (severity: string, over: object = {}) => ({
+      severity, open: 0, overdue: 0, due_soon: 0, sla_days: null, mean_days_to_fix: null, fixed_in_period: 0, ...over,
+    });
+    const calls = routes({
+      [`GET ${O}/findings/metrics`]: {
+        generated_at: "2026-12-17T10:00:00Z", weeks: 4, open: 3, overdue: 1, due_soon: 1, within_sla_pct: 66.7,
+        new_in_period: 4, fixed_in_period: 0, oldest_open_days: 40, trend,
+        by_severity: [sev("critical"), sev("high", { open: 3, overdue: 1, sla_days: 30, mean_days_to_fix: 12.5 }),
+          sev("medium"), sev("low"), sev("info")],
+      },
+      [`GET ${O}/findings/sla`]: { days: { critical: 7, high: 30, medium: 90, low: 180, info: null }, version: 0, default: true },
+      [`GET ${O}/findings?`]: { total: 1, items: [{ ...finding, due_at: "2026-01-01T10:00:00Z" }] },
+      [`PUT ${O}/findings/sla`]: { days: { critical: 5, high: 30, medium: 90, low: 180, info: null }, version: 1, default: false },
+    });
+    at("/metrics", "org_admin");
+    expect(await screen.findByRole("heading", { level: 1, name: "Métricas" })).toBeTruthy();
+    expect(screen.getByText("66,7%")).toBeTruthy();
+    expect(screen.getByRole("img", { name: /4 semanas: 0 abertas no início e 3 no fim/ })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "Novas ou reabertas" })).toBeTruthy();
+    expect(screen.getByText("12,5 dias")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Vencidas/ }).getAttribute("href")).toBe("/findings?overdue=1");
+    fireEvent.change(screen.getByLabelText("Crítica"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar prazos" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.method === "PUT")!.body!)).toEqual({
+      version: 0, days: { critical: 5, high: 30, medium: 90, low: 180, info: null },
+    });
   });
 
   it("points managers to connect a repository when none is connected", async () => {

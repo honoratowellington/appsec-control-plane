@@ -79,6 +79,7 @@ export const CAN = {
   readFindings: (r: RoleName) => r !== "billing",
   triageFindings: (r: RoleName) => r === "org_admin" || r === "appsec",
   manageCode: (r: RoleName) => r === "org_admin" || r === "appsec",
+  exportOrg: (r: RoleName) => r === "org_admin",
 };
 
 export type Criticality = "unclassified" | "low" | "medium" | "high" | "critical";
@@ -130,7 +131,7 @@ export function validBranch(b: string): boolean {
 
 export interface PolicyRule {
   module: PolicyModule; severities: Severity[]; branches: string[]; baseline: Baseline;
-  mode: "monitor" | "enforce";
+  mode: PolicyMode;
 }
 export interface Policy {
   scope_type: PolicyScope; scope_id: string | null; scope_name: string; version: number;
@@ -207,10 +208,36 @@ export interface Scan {
   categories: FindingCategory[]; source: "ci" | "upload"; commit_sha: string | null; ref: string | null;
   results_total: number; new_count: number; reopened_count: number; fixed_count: number; received_at: string;
 }
+export type PolicyMode = "monitor" | "enforce";
+/** Modules a scanner reports today; only these accept "enforce" (ADR-0022). */
+export const GATED_MODULES: PolicyModule[] = ["sast", "sca", "secrets", "iac"];
+export interface GateItem {
+  mode: PolicyMode; module: string; severity: FindingSeverity; rule_id: string; title: string;
+  path: string; start_line: number | null; system: string | null;
+}
+export interface GateCheck {
+  id: string; asset_name: string; tool: string; branch: string; commit_sha: string | null;
+  decision: "pass" | "block"; results_total: number; blocking_count: number; monitor_count: number;
+  items: GateItem[]; received_at: string;
+}
 export interface Finding {
   id: string; asset_id: string; asset_name: string; tool: string; category: FindingCategory;
   rule_id: string; title: string; severity: FindingSeverity; path: string; start_line: number | null;
   status: FindingStatus; first_seen_at: string; last_seen_at: string; version: number;
+  /** Remediation deadline: only open findings of a severity with an SLA. */
+  due_at: string | null;
+}
+export type SlaDays = Record<FindingSeverity, number | null>;
+export interface FindingSla { days: SlaDays; version: number; default: boolean }
+export interface SeverityMetric {
+  severity: FindingSeverity; open: number; overdue: number; due_soon: number; sla_days: number | null;
+  mean_days_to_fix: number | null; fixed_in_period: number;
+}
+export interface TrendPoint { week_start: string; open: number; new: number; fixed: number }
+export interface FindingMetrics {
+  generated_at: string; weeks: number; open: number; overdue: number; due_soon: number;
+  within_sla_pct: number | null; new_in_period: number; fixed_in_period: number;
+  oldest_open_days: number | null; by_severity: SeverityMetric[]; trend: TrendPoint[];
 }
 export interface FindingPage { total: number; items: Finding[] }
 export interface FindingEvent {

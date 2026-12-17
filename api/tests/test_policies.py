@@ -70,9 +70,14 @@ def test_invalid_rules_rejected(org: tuple[User, str], bad: dict[str, Any]) -> N
     assert r.status_code == 422 and r.json()["detail"]["code"] == "invalid_rules"
 
 
-def test_enforce_mode_rejected(org: tuple[User, str]) -> None:
+def test_enforce_mode_is_audited_and_refused_without_a_scanner(org: tuple[User, str]) -> None:
     admin, org_id = org
     r = put(admin, org_id, "org/org", 0, [{**CRIT_HIGH, "mode": "enforce"}])
+    assert r.status_code == 200 and r.json()["rules"][0]["mode"] == "enforce"
+    events = admin.get(f"/v1/orgs/{org_id}/audit", params={"action": "policy"}).json()
+    assert events[0]["detail"]["enforced"] == ["sca"]
+    # No scanner feeds container images yet: a blocking rule there would never block.
+    r = put(admin, org_id, "org/org", 1, [{**CRIT_HIGH, "module": "container", "mode": "enforce"}])
     assert r.status_code == 422 and r.json()["detail"]["code"] == "enforcement_unavailable"
 
 

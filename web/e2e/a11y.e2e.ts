@@ -31,7 +31,7 @@ test("pages pass axe and fit the viewport", async ({ browser }, info) => {
   }
   const findings = await call(page, "GET", `/v1/orgs/${orgId}/findings`);
   for (const path of ["/", "/systems", `/systems/${sys.id}`, "/inventory", "/policies", `/policies?system=${sys.id}`,
-    "/audit", "/admin", "/help", "/help/roles", "/findings", `/findings/${findings.items[0].id}`, "/scans"]) {
+    "/audit", "/admin", "/help", "/help/roles", "/findings", `/findings/${findings.items[0].id}`, "/scans", "/metrics", "/findings?overdue=1"]) {
     await page.goto(path);
     await audit(page, path);
   }

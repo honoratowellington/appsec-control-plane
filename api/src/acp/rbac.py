@@ -31,6 +31,7 @@ class Perm(StrEnum):
     FINDING_READ = "finding.read"
     FINDING_TRIAGE = "finding.triage"
     CODE_MANAGE = "code.manage"
+    ORG_EXPORT = "org.export"
 
 
 _READ_INVENTORY = {Perm.SYSTEM_READ, Perm.ASSET_READ, Perm.POLICY_READ, Perm.FINDING_READ}
@@ -54,6 +55,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Perm]] = {
             Perm.MEMBER_MANAGE,
             Perm.AUDIT_READ,
             Perm.BILLING_READ,
+            # Everything the organization holds, in one file: Administrator only.
+            Perm.ORG_EXPORT,
         }
     ),
     Role.APPSEC: frozenset(

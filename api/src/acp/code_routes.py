@@ -18,7 +18,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from acp import audit, sarif
+from acp import audit, sarif, sla
 from acp.db import bind, scoped_session
 from acp.deps import OrgContext, engine_dep, problem, require
 from acp.inventory_routes import ASSET_SCOPE, _get_asset, _scope
@@ -148,6 +148,8 @@ class FindingOut(BaseModel):
     first_seen_at: datetime
     last_seen_at: datetime
     version: int
+    # Remediation deadline (SLA): only for open findings of a severity with a deadline.
+    due_at: datetime | None = None
 
 
 class FindingPage(BaseModel):
@@ -782,7 +784,8 @@ def list_scans(
 
 FINDING_SELECT = (
     "SELECT f.id, f.asset_id, a.name AS asset_name, f.tool, f.category, f.rule_id, f.title, "
-    "f.severity, f.path, f.start_line, f.status, f.first_seen_at, f.last_seen_at, f.version "
+    "f.severity, f.path, f.start_line, f.status, f.first_seen_at, f.last_seen_at, f.version, "
+    f"{sla.DUE_SQL} AS due_at "
 )
 
 
@@ -795,11 +798,17 @@ def list_findings(
     asset_id: uuid.UUID | None = None,
     system_id: uuid.UUID | None = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
+    overdue: bool = False,
+    sort: Literal["severity", "due"] = "severity",
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> FindingPage:
+    """`overdue` keeps open findings past their deadline; `sort=due` puts the nearest first."""
     where = ""
-    params: dict[str, Any] = _scope(ctx)
+    days, _, _ = sla.days_for(ctx.db, ctx.org_id)
+    params: dict[str, Any] = {**_scope(ctx), **sla.params(days)}
+    if overdue:
+        where += f" AND ({sla.DUE_SQL}) < now()"
     if status == "triaged":
         where += " AND f.status IN ('accepted_risk', 'false_positive')"
     elif status != "all":
@@ -831,9 +840,10 @@ def list_findings(
         + where
     )
     total = ctx.db.execute(text("SELECT count(*)" + base), params).scalar_one()
+    order = SEVERITY_RANK if sort == "severity" else f"({sla.DUE_SQL}) NULLS LAST, {SEVERITY_RANK}"
     rows = ctx.db.execute(
         text(
-            FINDING_SELECT + base + f" ORDER BY {SEVERITY_RANK}, f.last_seen_at DESC, f.id "
+            FINDING_SELECT + base + f" ORDER BY {order}, f.last_seen_at DESC, f.id "
             "LIMIT :lim OFFSET :off"
         ),
         {**params, "lim": limit, "off": offset},
@@ -860,7 +870,7 @@ def get_finding(
             "FROM finding f JOIN asset a ON a.id = f.asset_id "
             "WHERE f.org_id = :o AND f.id = :fid" + ASSET_SCOPE
         ),
-        {**_scope(ctx), "fid": finding_id},
+        {**_scope(ctx), **sla.params(sla.days_for(ctx.db, ctx.org_id)[0]), "fid": finding_id},
     ).one_or_none()
     if row is None:
         raise problem(404, "not_found")

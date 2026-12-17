@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
   api, CAN, ingestUrl, uploadJson, type Asset, type CodeRepository, type CodeRepositoryWithToken,
-  type CodeSummary, type Scan,
+  type CodeSummary, type GateCheck, type Scan,
 } from "../api";
 import { githubWorkflow } from "../code/ciTemplate";
 import { useDialog } from "../components/Dialog";
@@ -26,10 +26,11 @@ export function CodeAnalysis() {
   const [summary, reloadSummary] = useApi<CodeSummary>(allowed ? `${base}/code/summary` : null);
   const [repos, reloadRepos] = useApi<CodeRepository[]>(allowed ? `${base}/code/repositories` : null);
   const [scans, reloadScans] = useApi<Scan[]>(allowed ? `${base}/code/scans?limit=20` : null);
+  const [checks, reloadChecks] = useApi<GateCheck[]>(allowed ? `${base}/code/gate-checks?limit=20` : null);
   const [issued, setIssued] = useState<CodeRepositoryWithToken | null>(null);
   if (!org || !allowed) return <Forbidden title={t("modules.scans")} />;
   const manage = CAN.manageCode(org.role);
-  const reload = () => { reloadSummary(); reloadRepos(); reloadScans(); };
+  const reload = () => { reloadSummary(); reloadRepos(); reloadScans(); reloadChecks(); };
   const full = summary.kind === "ready" && summary.data.repositories_active >= summary.data.max_repositories;
 
   return (
@@ -68,6 +69,53 @@ export function CodeAnalysis() {
             onDone={(r) => { setIssued(r); reload(); }} />
         )}
         {manage && full && <p className="small muted">{t("code.limitReached")}</p>}
+      </section>
+
+      <section className="card" aria-labelledby="gate-h">
+        <h2 id="gate-h">{t("code.gateTitle")}</h2>
+        <p className="small muted">{t("code.gateIntro", { check: "scan" })}</p>
+        <LoadState load={checks} retry={reloadChecks} />
+        {checks.kind === "ready" && (checks.data.length === 0 ? <p className="muted">{t("code.gateNone")}</p> : (
+          <div className="table-wrap" tabIndex={0} role="region" aria-label={t("code.gateTitle")}>
+            <table className="table table--compact">
+              <thead>
+                <tr>
+                  <th scope="col">{t("code.receivedAt")}</th>
+                  <th scope="col">{t("code.tool")}</th>
+                  <th scope="col">{t("code.gateTarget")}</th>
+                  <th scope="col">{t("code.gateResult")}</th>
+                  <th scope="col" className="num">{t("code.gateBlocking")}</th>
+                  <th scope="col" className="num">{t("code.gateMonitor")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {checks.data.map((g) => (
+                  <tr key={g.id}>
+                    <td><time dateTime={g.received_at}>{fmtDate(g.received_at, i18n.language)}</time></td>
+                    <th scope="row">{g.tool}{g.commit_sha && <code className="muted small"> {g.commit_sha.slice(0, 7)}</code>}</th>
+                    <td><code>{g.branch}</code></td>
+                    <td>
+                      <span className={`badge ${g.decision === "block" ? "badge--danger" : "badge--info"}`}>{t(`code.gateDecision.${g.decision}`)}</span>
+                      {g.items.length > 0 && (
+                        <details className="small"><summary>{t("code.gateItems")}</summary>
+                          <ul className="gate-items">
+                            {g.items.map((i, n) => (
+                              <li key={n}><SevBadge value={i.severity} /> <code>{i.rule_id}</code>{" "}
+                                <span className="muted">{i.path}{i.start_line ? `:${i.start_line}` : ""}</span>{" "}
+                                {i.mode === "enforce" && <strong>{t("code.gateDecision.block")}</strong>}</li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                    </td>
+                    <td className="num">{g.blocking_count}</td>
+                    <td className="num">{g.monitor_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
       </section>
 
       <section className="card" aria-labelledby="scans-h">

@@ -9,6 +9,7 @@ import { EmptyState } from "../components/EmptyState";
 import { useSession } from "../session";
 import { useApi } from "../useApi";
 import { errorText, Forbidden, SevBadge, FindingStatusBadge, fmtDate } from "./common";
+import { DueBadge } from "./Metrics";
 import { LoadState } from "./States";
 
 type StatusFilter = "open" | "triaged" | "fixed" | "all";
@@ -32,6 +33,7 @@ export function Findings() {
     return c && FINDING_CATEGORIES.includes(c) ? c : "";
   });
   const [q, setQ] = useState(() => params0.get("q") ?? "");
+  const [overdue, setOverdue] = useState(() => params0.get("overdue") === "1");
   const systemId = params0.get("system");
   const allowed = !!org && CAN.readFindings(org.role);
   const base = org ? `/v1/orgs/${org.id}` : "";
@@ -40,13 +42,14 @@ export function Findings() {
   if (category) query.set("category", category);
   if (q.trim()) query.set("q", q.trim());
   if (systemId) query.set("system_id", systemId);
+  if (overdue) { query.set("overdue", "true"); query.set("sort", "due"); }
   const [load, retry] = useApi<FindingPage>(allowed ? `${base}/findings?${query}` : null);
   const [summary] = useApi<CodeSummary>(allowed ? `${base}/code/summary` : null);
   const [more, setMore] = useState<{ key: string; items: Finding[]; error?: string }>({ key: "", items: [] });
   if (!org || !allowed) return <Forbidden title={t("modules.findings")} />;
   const key = query.toString();
   const extra = more.key === key ? more.items : [];
-  const filtered = status !== "open" || !!severity || !!category || !!q.trim() || !!systemId;
+  const filtered = status !== "open" || !!severity || !!category || !!q.trim() || !!systemId || overdue;
 
   async function loadMore(shown: number) {
     try {
@@ -56,7 +59,7 @@ export function Findings() {
       setMore({ key, items: extra, error: errorText(err) });
     }
   }
-  const clear = () => { setStatus("open"); setSeverity(""); setCategory(""); setQ(""); };
+  const clear = () => { setStatus("open"); setSeverity(""); setCategory(""); setQ(""); setOverdue(false); };
 
   return (
     <>
@@ -65,7 +68,10 @@ export function Findings() {
           <h1>{t("modules.findings")}</h1>
           <p className="page-header__intro">{t("code.findingsIntro")}</p>
         </div>
-        {CAN.manageCode(org.role) && <Link className="button" to="/scans">{t("code.manageRepos")}</Link>}
+        <div className="actions">
+          <Link className="button" to="/metrics">{t("modules.metrics")}</Link>
+          {CAN.manageCode(org.role) && <Link className="button" to="/scans">{t("code.manageRepos")}</Link>}
+        </div>
       </header>
       <p className="callout" role="note">{t("code.mergeNote")}</p>
 
@@ -107,6 +113,10 @@ export function Findings() {
               <option value="">{t("common.all")}</option>
               {FINDING_CATEGORIES.map((c) => <option key={c} value={c}>{t(`code.category.${c}`)}</option>)}
             </select></label>
+          <label className="checkbox">
+            <input type="checkbox" checked={overdue} onChange={(e) => { setOverdue(e.target.checked); if (e.target.checked) setStatus("open"); }} />
+            <span>{t("metrics.overdueFilter")}</span>
+          </label>
         </div>
         <LoadState load={load} retry={retry} />
         {load.kind === "ready" && (load.data.total === 0 ? (
@@ -151,6 +161,7 @@ export function FindingTable({ items }: { items: Finding[] }) {
             <th scope="col">{t("code.finding")}</th>
             <th scope="col">{t("code.categoryLabel")}</th>
             <th scope="col">{t("common.status")}</th>
+            <th scope="col">{t("metrics.due")}</th>
             <th scope="col">{t("code.lastSeen")}</th>
           </tr>
         </thead>
@@ -167,6 +178,7 @@ export function FindingTable({ items }: { items: Finding[] }) {
               </th>
               <td>{t(`code.category.${f.category}`)}</td>
               <td><FindingStatusBadge value={f.status} /></td>
+              <td>{f.status === "open" ? <DueBadge due={f.due_at ?? null} /> : <span className="muted">—</span>}</td>
               <td><time dateTime={f.last_seen_at}>{fmtDate(f.last_seen_at, i18n.language)}</time></td>
             </tr>
           ))}

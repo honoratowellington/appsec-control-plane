@@ -18,4 +18,14 @@ export function downloadCsv(name: string, content: string): void {
   URL.revokeObjectURL(url);
 }
 
+/** Any text file the browser saves (JSON export, HTML report). */
+export function downloadText(name: string, content: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export const today = () => new Date().toISOString().slice(0, 10);

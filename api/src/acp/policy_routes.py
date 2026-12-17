@@ -1,4 +1,8 @@
-"""Policy Center routes (ADR-0013): desired policy, versioned and audited. Never enforced here."""
+"""Policy Center routes (ADR-0013): desired policy, versioned and audited.
+
+Rules in "enforce" mode are applied by the merge gate (ADR-0022) in the customer's CI, never
+by changing any SCM setting from here.
+"""
 
 import json
 import uuid
@@ -8,12 +12,14 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from acp import audit
 from acp.deps import OrgContext, problem, require
 from acp.inventory_routes import _get_asset, _get_system
 from acp.policy_rules import (
     EffectiveRule,
+    GateContext,
     PolicyViolation,
     Rule,
     RuleSet,
@@ -26,7 +32,8 @@ from acp.rbac import Perm, scope_limited
 
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["policies"])
 
-# Every policy payload says plainly that nothing is applied to any SCM in v0.3.
+# Every policy payload says plainly that no SCM setting is changed from here: blocking happens
+# only through the check in the customer's CI (ADR-0022).
 APPLIED_STATE: Literal["desired_only"] = "desired_only"
 
 
@@ -96,7 +103,13 @@ def _scope(ctx: OrgContext, scope_type: ScopeType, scope_key: str) -> tuple[uuid
 
 
 def _current(ctx: OrgContext, scope_type: ScopeType, scope_id: uuid.UUID | None) -> Any:
-    return ctx.db.execute(
+    return _current_in(ctx.db, ctx.org_id, scope_type, scope_id)
+
+
+def _current_in(
+    db: Session, org_id: uuid.UUID, scope_type: ScopeType, scope_id: uuid.UUID | None
+) -> Any:
+    return db.execute(
         text(
             "SELECT p.id, p.current_version, v.rules, v.comment, v.created_at, u.email "
             "FROM policy p LEFT JOIN policy_version v ON v.policy_id = p.id "
@@ -104,7 +117,7 @@ def _current(ctx: OrgContext, scope_type: ScopeType, scope_id: uuid.UUID | None)
             "LEFT JOIN app_user u ON u.id = v.created_by "
             "WHERE p.org_id = :o AND p.scope_type = :t AND p.scope_id IS NOT DISTINCT FROM :s"
         ),
-        {"o": ctx.org_id, "t": scope_type, "s": scope_id},
+        {"o": org_id, "t": scope_type, "s": scope_id},
     ).one_or_none()
 
 
@@ -210,8 +223,45 @@ def effective_policy(
 
 
 def _layer(ctx: OrgContext, scope_type: ScopeType, scope_id: uuid.UUID | None) -> RuleSet | None:
-    row = _current(ctx, scope_type, scope_id)
+    return _layer_in(ctx.db, ctx.org_id, scope_type, scope_id)
+
+
+def _layer_in(
+    db: Session, org_id: uuid.UUID, scope_type: ScopeType, scope_id: uuid.UUID | None
+) -> RuleSet | None:
+    row = _current_in(db, org_id, scope_type, scope_id)
     return _ruleset(row.rules) if row is not None and row.current_version > 0 else None
+
+
+def gate_contexts(db: Session, org_id: uuid.UUID, asset_id: uuid.UUID) -> list[GateContext]:
+    """Effective policy of a repository, one context per linked system (as /policies/effective).
+
+    Used by the merge gate, which has no user and so no developer scope to apply.
+    """
+    org_layer = _layer_in(db, org_id, "org", None)
+    asset_layer = _layer_in(db, org_id, "asset", asset_id)
+    systems = db.execute(
+        text(
+            "SELECT s.id, s.name FROM system_asset l JOIN system s ON s.id = l.system_id "
+            "WHERE l.asset_id = :a AND l.unlinked_at IS NULL ORDER BY lower(s.name), s.id"
+        ),
+        {"a": asset_id},
+    ).all()
+    if not systems:
+        return [GateContext(None, effective({"org": org_layer, "asset": asset_layer}))]
+    return [
+        GateContext(
+            s.name,
+            effective(
+                {
+                    "org": org_layer,
+                    "system": _layer_in(db, org_id, "system", s.id),
+                    "asset": asset_layer,
+                }
+            ),
+        )
+        for s in systems
+    ]
 
 
 @router.get("/policies/{scope_type}/{scope_key}", response_model=PolicyOut)
@@ -316,6 +366,7 @@ def put_policy(
             "version": new_version,
             "modules": [r.module for r in rule_set.rules],
             "high_only_confirmed": [r.module for r in rule_set.rules if r.high_only],
+            "enforced": [r.module for r in rule_set.rules if r.mode == "enforce"],
             "state": APPLIED_STATE,
         },
     )

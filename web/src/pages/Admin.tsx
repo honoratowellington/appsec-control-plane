@@ -91,6 +91,7 @@ function OrgSettings({ org }: { org: Org }) {
   return (
     <section className="card" aria-labelledby="sec-h">
       <h2 id="sec-h">{t("admin.security")}</h2>
+      <SsoStatus orgId={org.id} />
       <p>
         {t("admin.mfa")}:{" "}
         <span className={`badge ${org.mfa_required ? "badge--info" : "badge--warn"}`}>
@@ -100,6 +101,26 @@ function OrgSettings({ org }: { org: Org }) {
       <button type="button" onClick={toggle}>{t(org.mfa_required ? "admin.disableMfa" : "admin.enableMfa")}</button>
       {msg && <p role="alert" className="state state--error">{msg}</p>}
     </section>
+  );
+}
+
+function SsoStatus({ orgId }: { orgId: string }) {
+  const { t } = useTranslation();
+  const [load] = useApi<Org>(`/v1/orgs/${orgId}`);
+  const sso = load.kind === "ready" ? load.data.sso : null;
+  return (
+    <p>
+      {t("admin.sso")}:{" "}
+      {sso ? (
+        <>
+          <span className="badge badge--info">{t(sso.required ? "admin.ssoRequired" : "admin.ssoOn")}</span>{" "}
+          <span className="muted">{t("admin.ssoDomains", { domains: sso.domains.join(", ") })}
+            {sso.idp_mfa ? ` · ${t("admin.ssoMfa")}` : ""}</span>
+        </>
+      ) : (
+        <span className="muted">{t("admin.ssoOff")}</span>
+      )}
+    </p>
   );
 }
 

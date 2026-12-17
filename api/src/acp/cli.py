@@ -14,6 +14,14 @@ Every change is written to platform_audit_event. The person must have signed in 
     python -m acp.cli org delete --org-id <uuid> --confirm-name "<nome exato>" \
         --reason "fim do contrato" [--yes] [--without-export]
 
+    python -m acp.cli sso set --org-id <uuid> --alias acme-saml --domains acme.com.br,acme.com \
+        [--required] [--idp-mfa] --reason "contrato Enterprise"
+    python -m acp.cli sso show --org-id <uuid>
+    python -m acp.cli sso clear --org-id <uuid> --reason "cliente voltou ao login comum"
+
+`sso` ties a Keycloak identity provider (created by deploy/keycloak/add-saml-idp.sh) to one
+organization (ADR-0023, docs/ops/SSO-SAML.md).
+
 `org delete` without --yes only shows what would be deleted. With --yes it deletes the
 organization and everything it holds, in one transaction, only if its contract is "ended" in
 the Owner console (docs/ops/RUNBOOK-INCIDENTES.md, "Encerramento de cliente").
@@ -28,6 +36,7 @@ import uuid
 from typing import Any
 
 from sqlalchemy import Connection, Engine, create_engine, text
+from sqlalchemy.exc import DBAPIError
 
 from acp import org_purge
 
@@ -43,13 +52,15 @@ def _actor() -> str:
     return f"cli:{getpass.getuser()}"
 
 
-def _record(c: Connection, action: str, uid: uuid.UUID, detail: dict[str, Any]) -> None:
+def _record(
+    c: Connection, action: str, uid: uuid.UUID, detail: dict[str, Any], kind: str = "user"
+) -> None:
     c.execute(
         text(
             "INSERT INTO platform_audit_event (actor, action, target, detail) "
             "VALUES (:a, :act, :t, CAST(:d AS jsonb))"
         ),
-        {"a": _actor(), "act": action, "t": f"user:{uid}", "d": json.dumps(detail)},
+        {"a": _actor(), "act": action, "t": f"{kind}:{uid}", "d": json.dumps(detail)},
     )
 
 
@@ -226,6 +237,91 @@ def _org(c: Connection, args: argparse.Namespace) -> int:
     return 0
 
 
+def _tenant_audit(c: Connection, org_id: uuid.UUID, action: str, detail: dict[str, Any]) -> None:
+    c.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(org_id)})
+    c.execute(
+        text(
+            "INSERT INTO audit_event (org_id, actor, action, target, detail) "
+            "VALUES (:o, :a, :act, :t, CAST(:d AS jsonb))"
+        ),
+        {"o": org_id, "a": _actor(), "act": action, "t": f"org:{org_id}", "d": json.dumps(detail)},
+    )
+    c.execute(text("SELECT set_config('app.org_id', '', true)"))
+
+
+def _sso(c: Connection, args: argparse.Namespace) -> int:
+    try:
+        org_id = uuid.UUID(args.org_id)
+    except ValueError:
+        print("--org-id is not a UUID.", file=sys.stderr)
+        return 2
+    name = c.execute(
+        text("SELECT name FROM organization WHERE id = :o"), {"o": org_id}
+    ).scalar_one_or_none()
+    if name is None:
+        print("Organization not found.", file=sys.stderr)
+        return 2
+    current = c.execute(
+        text("SELECT idp_alias, domains, required, idp_mfa FROM org_sso WHERE org_id = :o"),
+        {"o": org_id},
+    ).one_or_none()
+    if args.action == "show":
+        if current is None:
+            print(f"{name}: no company login")
+        else:
+            print(
+                f"{name}: alias={current.idp_alias} domains={','.join(current.domains)} "
+                f"required={current.required} idp_mfa={current.idp_mfa}"
+            )
+        return 0
+    if args.action == "clear":
+        if current is None:
+            print("clear: no change")
+            return 0
+        c.execute(text("DELETE FROM org_sso WHERE org_id = :o"), {"o": org_id})
+        detail: dict[str, Any] = {"alias": current.idp_alias, "reason": args.reason}
+        _record(c, "sso.clear", org_id, detail, kind="org")
+        _tenant_audit(c, org_id, "org.sso_clear", detail)
+        print("clear: done")
+        return 0
+    domains = sorted({d.strip().lower() for d in args.domains.split(",") if d.strip()})
+    sp = c.begin_nested()
+    try:
+        c.execute(
+            text(
+                "INSERT INTO org_sso (org_id, idp_alias, domains, required, idp_mfa, updated_by) "
+                "VALUES (:o, :a, :d, :r, :m, :by) ON CONFLICT (org_id) DO UPDATE SET "
+                "idp_alias = EXCLUDED.idp_alias, domains = EXCLUDED.domains, "
+                "required = EXCLUDED.required, idp_mfa = EXCLUDED.idp_mfa, "
+                "updated_by = EXCLUDED.updated_by, updated_at = now()"
+            ),
+            {
+                "o": org_id,
+                "a": args.alias,
+                "d": domains,
+                "r": args.required,
+                "m": args.idp_mfa,
+                "by": _actor(),
+            },
+        )
+        sp.commit()
+    except DBAPIError as exc:
+        sp.rollback()
+        print(f"Refused by the database: {str(exc.orig).splitlines()[0]}", file=sys.stderr)
+        return 2
+    detail = {
+        "alias": args.alias,
+        "domains": domains,
+        "required": args.required,
+        "idp_mfa": args.idp_mfa,
+        "reason": args.reason,
+    }
+    _record(c, "sso.set", org_id, detail, kind="org")
+    _tenant_audit(c, org_id, "org.sso_set", detail)
+    print(f"set: {name} -> {args.alias} ({', '.join(domains)})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="acp.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -250,7 +346,20 @@ def main(argv: list[str] | None = None) -> int:
     og.add_argument(
         "--without-export", action="store_true", help="the customer declined the export"
     )
+    ss = sub.add_parser("sso", help="tie a company login (SAML via Keycloak) to an organization")
+    ss.add_argument("action", choices=["set", "show", "clear"])
+    ss.add_argument("--org-id", required=True)
+    ss.add_argument("--alias", help="Keycloak identity provider alias")
+    ss.add_argument("--domains", help="comma-separated e-mail domains the IdP may sign in")
+    ss.add_argument("--required", action="store_true", help="members must use this login")
+    ss.add_argument("--idp-mfa", action="store_true", help="the contract says the IdP enforces MFA")
+    ss.add_argument("--reason")
     args = p.parse_args(argv)
+    if args.cmd == "sso" and args.action != "show":
+        if args.action == "set" and not (args.alias and args.domains):
+            p.error("--alias and --domains are required")
+        if not args.reason or len(args.reason.strip()) < 10:
+            p.error("--reason needs at least 10 characters")
     if args.cmd == "org" and args.action == "delete":
         if not (args.org_id and args.confirm_name is not None and args.reason):
             p.error("--org-id, --confirm-name and --reason are required")
@@ -266,6 +375,7 @@ def main(argv: list[str] | None = None) -> int:
         "sessions": _sessions,
         "user": _user,
         "org": _org,
+        "sso": _sso,
     }[args.cmd]
     with _engine().begin() as c:
         return handler(c, args)

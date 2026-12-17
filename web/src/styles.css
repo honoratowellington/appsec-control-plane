@@ -347,3 +347,6 @@ label.button:focus-within { outline: 2px solid var(--accent); outline-offset: 2p
   .report details > :not(summary) { display: block; }
 }
 .report .badge--danger { white-space: nowrap; }
+
+/* Text-style button (secondary action next to a primary one). */
+.button--link { background: none; border: none; padding: 0; color: var(--accent, inherit); text-decoration: underline; cursor: pointer; justify-self: start; }

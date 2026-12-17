@@ -36,6 +36,14 @@ class OrgUpdate(Strict):
     mfa_required: bool | None = None
 
 
+class SsoOut(BaseModel):
+    """Company login (SAML) of the organization, configured by the operator (ADR-0023)."""
+
+    domains: list[str]
+    required: bool
+    idp_mfa: bool
+
+
 class OrgOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -45,6 +53,7 @@ class OrgOut(BaseModel):
     # "consultant": reached through a time-boxed grant, not a membership (IAM-05).
     access: Literal["member", "consultant"] = "member"
     access_expires_at: datetime | None = None
+    sso: SsoOut | None = None
 
 
 class MeOut(BaseModel):
@@ -259,7 +268,11 @@ def get_org(ctx: Annotated[OrgContext, Depends(require(Perm.ORG_READ))]) -> OrgO
         text("SELECT id, name, locale, mfa_required FROM organization WHERE id = :o"),
         {"o": ctx.org_id},
     ).one()
-    return OrgOut(**org._mapping, role=ctx.role.value)
+    sso = ctx.db.execute(
+        text("SELECT domains, required, idp_mfa FROM org_sso WHERE org_id = :o"),
+        {"o": ctx.org_id},
+    ).one_or_none()
+    return OrgOut(**org._mapping, role=ctx.role.value, sso=SsoOut(**sso._mapping) if sso else None)
 
 
 @router.patch("/orgs/{org_id}", response_model=OrgOut)

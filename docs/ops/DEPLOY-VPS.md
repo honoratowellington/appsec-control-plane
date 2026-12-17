@@ -117,7 +117,7 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env exec idp \
   bash /opt/keycloak/data/import/configure-realm.sh
 ```
 
-Esse script obriga toda conta nova a cadastrar um app autenticador (TOTP) e faz o Keycloak enviar o claim `amr` (`pwd`, `otp`). Sem ele a API não reconhece o MFA e bloqueia o Owner, os consultores e as organizações que exigem MFA. Pode rodar de novo sem problema.
+Esse script faz todo login com senha pedir o código de um app autenticador (TOTP), com cadastro no primeiro login, e faz o Keycloak enviar os claims `amr` (`pwd`, `otp`) e `idp` (login da empresa, `docs/ops/SSO-SAML.md`). Sem ele a API não reconhece o MFA e bloqueia o Owner, os consultores e as organizações que exigem MFA. Pode rodar de novo sem problema.
 
 Conferir:
 

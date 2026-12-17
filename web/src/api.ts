@@ -40,6 +40,11 @@ export function loginUrl(next = window.location.pathname): string {
   return `/api/auth/login?next=${encodeURIComponent(next)}`;
 }
 
+/** Company login (SAML via Keycloak, ADR-0023): the e-mail's domain selects the IdP. */
+export function ssoLoginUrl(email: string, next = window.location.pathname): string {
+  return `/api/auth/login?sso=${encodeURIComponent(email.trim())}&next=${encodeURIComponent(next)}`;
+}
+
 export type RoleName = "org_admin" | "appsec" | "developer" | "auditor" | "billing";
 export const ROLES: RoleName[] = ["org_admin", "appsec", "developer", "auditor", "billing"];
 
@@ -47,6 +52,8 @@ export interface Org {
   id: string; name: string; locale: string; mfa_required: boolean; role: RoleName;
   /** "consultant": reached through a customer's time-boxed grant (IAM-05). */
   access?: "member" | "consultant"; access_expires_at?: string | null;
+  /** Company login, only on GET /v1/orgs/{id}; configured by the operator. */
+  sso?: { domains: string[]; required: boolean; idp_mfa: boolean } | null;
 }
 export type PlatformRole = "platform_owner" | "consultant";
 export interface Me {

@@ -6,4 +6,5 @@ RUN /opt/keycloak/bin/kc.sh build
 
 FROM quay.io/keycloak/keycloak:26.8.2
 COPY --from=build /opt/keycloak/ /opt/keycloak/
-COPY deploy/keycloak/acp-realm.json deploy/keycloak/configure-realm.sh /opt/keycloak/data/import/
+COPY deploy/keycloak/acp-realm.json deploy/keycloak/configure-realm.sh \
+     deploy/keycloak/add-saml-idp.sh /opt/keycloak/data/import/

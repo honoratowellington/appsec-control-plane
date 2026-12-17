@@ -119,6 +119,8 @@ def test_deletes_everything_of_one_org_and_nothing_else(
     other_id = also_elsewhere.post("/v1/orgs", {"name": "Outra empresa"}).json()["id"]
     populate(app, admin, org_id, consultant, only_here, owner)
     other_before = counts(pg, other_id)
+    sso = ["--alias", "synthetic-saml", "--domains", "synthetic.example", "--reason", REASON]
+    assert run("sso", "set", "--org-id", org_id, *sso) == 0
 
     before = counts(pg, org_id)
     # Every table with org_id holds something, so the test covers each one of them.

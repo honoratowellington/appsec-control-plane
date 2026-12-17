@@ -58,7 +58,7 @@ Faturar em reais, com nota fiscal, é um argumento de venda forte para compras e
 - Tudo do Starter.
 - Importa resultados dos scanners (SARIF), inclusive Semgrep, GitHub e Snyk. *(no roadmap, ainda não existe)*
 - Políticas em modo bloqueio.
-- SSO (OIDC já existe; SAML no roadmap).
+- SSO: login da empresa por SAML (Entra ID, Okta, Google), ativado pela operação (ADR-0023).
 - Acesso de consultor externo.
 - Mínimo de 20 devs (R$ 1.980/mês).
 

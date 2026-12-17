@@ -114,7 +114,7 @@ Passo a passo para o fim de uma POC ou de um contrato.
 4. **Apagar os dados** pela CLI de operação, com as credenciais do migrator. Na VPS:
 
    ```bash
-   cd ~/appsec-control-plane
+   cd /opt/acp
    acp() { docker compose -f deploy/compose.yaml --env-file deploy/.env "$@"; }
    acp run --rm --no-deps -T migrate python -m acp.cli org list
    # Sem --yes só mostra o que seria apagado (contagem por tabela e contas afetadas).

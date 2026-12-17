@@ -84,6 +84,7 @@ TABLES: dict[str, str] = {
         "SELECT to_jsonb(t) AS j FROM gate_check t WHERE t.org_id = :o ORDER BY t.received_at, t.id"
     ),
     "finding_sla": "SELECT to_jsonb(t) AS j FROM finding_sla t WHERE t.org_id = :o",
+    "sso": "SELECT to_jsonb(t) AS j FROM org_sso t WHERE t.org_id = :o",
     "audit_events": "SELECT to_jsonb(t) AS j FROM audit_event t WHERE t.org_id = :o ORDER BY t.id",
 }
 

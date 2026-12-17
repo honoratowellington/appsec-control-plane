@@ -19,6 +19,10 @@ Every change is written to platform_audit_event. The person must have signed in 
     python -m acp.cli sso show --org-id <uuid>
     python -m acp.cli sso clear --org-id <uuid> --reason "cliente voltou ao login comum"
 
+    python -m acp.cli demo create --admin-email voce@empresa.com.br [--replace] [--name "..."]
+
+`demo create` builds a demonstration organization with 13 weeks of fictitious history and makes
+the given person (who signed in once) its Administrator (docs/ops/DEMONSTRACAO.md).
 `sso` ties a Keycloak identity provider (created by deploy/keycloak/add-saml-idp.sh) to one
 organization (ADR-0023, docs/ops/SSO-SAML.md).
 
@@ -38,7 +42,7 @@ from typing import Any
 from sqlalchemy import Connection, Engine, create_engine, text
 from sqlalchemy.exc import DBAPIError
 
-from acp import org_purge
+from acp import demo_seed, org_purge
 
 
 def _engine() -> Engine:
@@ -322,6 +326,35 @@ def _sso(c: Connection, args: argparse.Namespace) -> int:
     return 0
 
 
+def _demo(c: Connection, args: argparse.Namespace) -> int:
+    admin = demo_seed.find_admin(c, args.admin_email)
+    if admin is None:
+        print(
+            "Expected exactly one verified, enabled user with that e-mail. "
+            "The person must sign in once first.",
+            file=sys.stderr,
+        )
+        return 2
+    if demo_seed.existing(c, args.name):
+        if not args.replace:
+            print(
+                "A demonstration with this name already exists. Pass --replace to recreate it.",
+                file=sys.stderr,
+            )
+            return 2
+        print(f"replaced: {demo_seed.replace(c, args.name)}")
+    org_id = demo_seed.create(c, admin, args.name)
+    c.execute(
+        text(
+            "INSERT INTO platform_audit_event (actor, action, target, detail) "
+            "VALUES (:a, 'demo.create', :t, CAST(:d AS jsonb))"
+        ),
+        {"a": _actor(), "t": f"org:{org_id}", "d": json.dumps({"name": args.name})},
+    )
+    print(f"created: {args.name} ({org_id}), administrator {args.admin_email}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="acp.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -354,6 +387,11 @@ def main(argv: list[str] | None = None) -> int:
     ss.add_argument("--required", action="store_true", help="members must use this login")
     ss.add_argument("--idp-mfa", action="store_true", help="the contract says the IdP enforces MFA")
     ss.add_argument("--reason")
+    de = sub.add_parser("demo", help="create a demonstration organization (fictitious data)")
+    de.add_argument("action", choices=["create"])
+    de.add_argument("--admin-email", required=True)
+    de.add_argument("--name", default=demo_seed.DEFAULT_NAME)
+    de.add_argument("--replace", action="store_true", help="delete and recreate it")
     args = p.parse_args(argv)
     if args.cmd == "sso" and args.action != "show":
         if args.action == "set" and not (args.alias and args.domains):
@@ -376,6 +414,7 @@ def main(argv: list[str] | None = None) -> int:
         "user": _user,
         "org": _org,
         "sso": _sso,
+        "demo": _demo,
     }[args.cmd]
     with _engine().begin() as c:
         return handler(c, args)

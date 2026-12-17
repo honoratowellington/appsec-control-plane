@@ -141,6 +141,9 @@ export function AppShell() {
             })}
           </p>
         )}
+        {org?.demo && !needsOnboarding && (
+          <p className="callout callout--warn demo-banner" role="note">{t("demo.banner")}</p>
+        )}
         {needsOnboarding ? <Onboarding /> : <Outlet />}
       </main>
     </div>

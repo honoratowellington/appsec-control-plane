@@ -150,6 +150,7 @@ export const ptBR = {
       code_scan_ingest: "Análise de código recebida", finding_triage: "Triagem de vulnerabilidade",
       code_gate_block: "Pull request bloqueado pela política", org_export: "Dados da organização exportados",
       finding_sla_update: "Prazos de correção alterados",
+      org_sso_set: "Login da empresa (SSO) configurado", org_sso_clear: "Login da empresa (SSO) removido",
     },
   },
   errors: {
@@ -509,6 +510,9 @@ export const ptBR = {
       code: "Conecte o repositório e configure a CI para enviar os resultados dos scanners.",
       scm: "Integração direta com o GitHub (sem configurar a CI) prevista para a v0.4.",
     },
+  },
+  demo: {
+    banner: "Ambiente de demonstração: empresa, pessoas, código e vulnerabilidades são fictícios.",
   },
   consultant: {
     title: "Meus clientes",

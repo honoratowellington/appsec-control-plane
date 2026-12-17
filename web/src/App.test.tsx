@@ -126,6 +126,13 @@ describe("session gate (IAM-01, UX-01)", () => {
     expect(assign).toHaveBeenCalledWith("/api/auth/login?sso=ana%40acme.com.br&next=%2F");
   });
 
+  it("labels a demonstration organization on every page", () => {
+    const m = me("org_admin");
+    m.organizations[0].demo = true;
+    at("/systems", "org_admin", { kind: "ready", me: m });
+    expect(screen.getByRole("note").textContent).toMatch(/Ambiente de demonstração/);
+  });
+
   it("sends users without an organization to onboarding", () => {
     at("/findings", null);
     expect(screen.getByRole("heading", { level: 1, name: "Vamos configurar sua organização" })).toBeTruthy();

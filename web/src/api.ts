@@ -54,6 +54,8 @@ export interface Org {
   access?: "member" | "consultant"; access_expires_at?: string | null;
   /** Company login, only on GET /v1/orgs/{id}; configured by the operator. */
   sso?: { domains: string[]; required: boolean; idp_mfa: boolean } | null;
+  /** Demonstration organization: fictitious data, created by the operator. */
+  demo?: boolean;
 }
 export type PlatformRole = "platform_owner" | "consultant";
 export interface Me {

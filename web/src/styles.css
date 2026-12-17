@@ -182,6 +182,8 @@ textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--border); bo
 .card--danger { border-color: var(--error-ink); }
 .callout--warn { background: var(--warn-bg); color: var(--warn-ink); }
 .card a, .table a { color: var(--accent); }
+/* A link styled as the primary button keeps the button colors inside cards (was accent on accent). */
+.card a.button--primary, .table a.button--primary { color: var(--accent-ink); }
 
 /* M3 additions: Policy Center */
 .policy-layout { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); align-items: start; }

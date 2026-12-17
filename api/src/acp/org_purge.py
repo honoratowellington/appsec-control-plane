@@ -17,6 +17,9 @@ from graphlib import CycleError, TopologicalSorter
 from sqlalchemy import Connection, text
 from sqlalchemy.exc import IntegrityError
 
+# Issuer of the fictitious people of demonstration organizations (acp.demo_seed).
+DEMO_ISSUER = "urn:acp:demo"
+
 
 @dataclass
 class PurgePlan:
@@ -110,9 +113,11 @@ def plan(c: Connection, org_id: uuid.UUID) -> PurgePlan | None:
                 "AND NOT EXISTS (SELECT 1 FROM membership x WHERE x.user_id = u.id "
                 " AND x.org_id <> :o) "
                 "AND NOT EXISTS (SELECT 1 FROM platform_role r WHERE r.user_id = u.id) "
+                # In a demonstration only the fictitious people go: never the presenter.
+                "AND (NOT :demo OR u.issuer = :demo_issuer) "
                 "ORDER BY u.email"
             ),
-            {"o": org_id},
+            {"o": org_id, "demo": bool(getattr(org, "demo", False)), "demo_issuer": DEMO_ISSUER},
         )
     ]
     return PurgePlan(

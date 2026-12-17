@@ -152,6 +152,7 @@ export const enUS: Messages = {
       code_scan_ingest: "Code analysis received", finding_triage: "Vulnerability triaged",
       code_gate_block: "Pull request blocked by policy", org_export: "Organization data exported",
       finding_sla_update: "Remediation deadlines changed",
+      org_sso_set: "Company login (SSO) set up", org_sso_clear: "Company login (SSO) removed",
     },
   },
   errors: {
@@ -511,6 +512,9 @@ export const enUS: Messages = {
       code: "Connect the repository and set up CI to send the scanners' results.",
       scm: "Direct GitHub integration (no CI setup) planned for v0.4.",
     },
+  },
+  demo: {
+    banner: "Demonstration environment: company, people, code and vulnerabilities are fictitious.",
   },
   consultant: {
     title: "My customers",

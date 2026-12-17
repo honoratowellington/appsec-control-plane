@@ -913,3 +913,20 @@ describe("systems CSV export", () => {
       '"\'+Pagamentos","high","confidential","ana@example.com","","3","active","Checkout"');
   });
 });
+
+describe("audit filter by action type", () => {
+  it("asks the API for one family and offers to clear an empty result", async () => {
+    const A = "/api/v1/orgs/00000000-0000-4000-8000-000000000001/audit";
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      urls.push(url);
+      return new Response("[]", { status: 200 });
+    }));
+    at("/audit", "auditor");
+    const select = await screen.findByRole("combobox", { name: "Tipo de ação" });
+    fireEvent.change(select, { target: { value: "auth" } });
+    await waitFor(() => expect(urls.some((u) => u.startsWith(A) && u.includes("action=auth"))).toBe(true));
+    fireEvent.click(await screen.findByRole("button", { name: "Limpar filtros" }));
+    expect((select as HTMLSelectElement).value).toBe("");
+  });
+});

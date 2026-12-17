@@ -109,6 +109,11 @@ export const enUS: Messages = {
     when: "When", action: "Action", actor: "Actor", detail: "Details",
     target: "Target:", loadMore: "Load earlier events", export: "Export CSV (events shown)", loadingMore: "Loading…",
     count_one: "{{count}} event shown", count_other: "{{count}} events shown",
+    family: "Action type",
+    families: {
+      auth: "Sign-in and sign-out", member: "Members", invitation: "Invitations", system: "Systems", asset: "Assets",
+      policy: "Policies", code: "Code scanning", finding: "Findings", org: "Organization", consultant: "Consultants",
+    },
     actions: {
       org_create: "Organization created", org_update: "Organization updated",
       invitation_create: "Invitation sent", invitation_revoke: "Invitation revoked",

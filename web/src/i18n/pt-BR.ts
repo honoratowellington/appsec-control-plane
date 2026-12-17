@@ -121,6 +121,7 @@ export const ptBR = {
       consultant_revoke: "Acesso de consultor revogado", contract_update: "Contrato atualizado",
       staff_grant: "Acesso de suporte concedido", staff_revoke: "Acesso de suporte revogado",
       demo_load: "Dados de exemplo carregados",
+      auth_login: "Entrou no sistema", auth_logout: "Saiu do sistema",
       asset_retire: "Ativo retirado",
       code_repository_enable: "Repositório conectado à análise de código", code_repository_disable: "Repositório desconectado da análise de código",
       code_repository_update: "Branch padrão da análise alterada", code_token_rotate: "Token de envio trocado",

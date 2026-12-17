@@ -467,3 +467,20 @@ def test_default_mfa_requirement_is_configurable(pg: dict[str, Engine], idp: Fak
     org = u.post("/v1/orgs", {"name": "Local dev"}).json()
     assert org["mfa_required"] is False
     assert u.get(f"/v1/orgs/{org['id']}").status_code == 200
+
+
+def test_login_and_logout_are_audited_in_member_orgs(
+    org: tuple[User, str], user: Callable[..., User], app: FastAPI, idp: FakeIdp
+) -> None:
+    admin, org_id = org
+    member = user()
+    join(admin, org_id, member, "developer")
+    outsider = user()
+    assert member.post("/auth/logout").status_code == 204
+    again = TestClient(app, base_url="http://127.0.0.1")
+    assert idp.login(again, member.sub, member.email).status_code == 303
+    events = admin.get(f"/v1/orgs/{org_id}/audit?limit=50").json()
+    mine = [(e["action"], e["detail"]) for e in events if e["actor"] == str(member.id)]
+    assert ("auth.logout", {}) in mine
+    assert ("auth.login", {"amr": ["pwd", "otp"]}) in mine
+    assert all(e["actor"] != str(outsider.id) for e in events)

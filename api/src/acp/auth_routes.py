@@ -11,8 +11,9 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import Engine, text
 
+from acp import audit
 from acp.config import Settings
-from acp.db import bind, scoped_session
+from acp.db import bind, scoped_session, tenant_session
 from acp.deps import (
     CSRF_COOKIE,
     SESSION_COOKIE,
@@ -75,6 +76,22 @@ def login(
             },
         )
     return RedirectResponse(url, status_code=303)
+
+
+def audit_in_member_orgs(
+    engine: Engine, user_id: uuid.UUID, action: str, detail: dict[str, object]
+) -> None:
+    """Sign-in and sign-out are not tied to one organization: record them in every org the
+    user is an active member of, so each org's admins see who entered and left (SEC-04)."""
+    with scoped_session(engine, user_id=user_id) as s:
+        org_ids = s.execute(
+            text("SELECT org_id FROM membership WHERE user_id = :u AND status = 'active'"),
+            {"u": user_id},
+        ).scalars()
+        orgs = list(org_ids)
+    for org_id in orgs:
+        with tenant_session(engine, org_id) as t:
+            audit.record(t, org_id, user_id, action, detail=detail)
 
 
 @router.get("/callback")
@@ -155,6 +172,7 @@ def callback(
                 "ttl": settings.session_ttl_minutes,
             },
         )
+    audit_in_member_orgs(engine, user_id, "auth.login", {"amr": list(ident.amr)})
     response = RedirectResponse(f"{settings.public_url}{login_row.next_path}", status_code=303)
     max_age = int(timedelta(minutes=settings.session_ttl_minutes).total_seconds())
     response.set_cookie(
@@ -188,6 +206,7 @@ def logout(
             text("UPDATE user_session SET revoked_at = now() WHERE id = :id AND user_id = :u"),
             {"id": who.session_id, "u": who.user_id},
         )
+    audit_in_member_orgs(engine, who.user_id, "auth.logout", {})
     response = Response(status_code=204)
     response.delete_cookie(SESSION_COOKIE, path="/")
     response.delete_cookie(CSRF_COOKIE, path="/")

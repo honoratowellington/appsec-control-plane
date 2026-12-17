@@ -123,6 +123,7 @@ export const enUS: Messages = {
       consultant_revoke: "Consultant access revoked", contract_update: "Contract updated",
       staff_grant: "Support access granted", staff_revoke: "Support access revoked",
       demo_load: "Example data loaded",
+      auth_login: "Signed in", auth_logout: "Signed out",
       asset_retire: "Asset retired",
       code_repository_enable: "Repository connected to code analysis", code_repository_disable: "Repository disconnected from code analysis",
       code_repository_update: "Code analysis default branch changed", code_token_rotate: "Upload token replaced",

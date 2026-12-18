@@ -60,20 +60,22 @@ getent hosts sast.honorato-cyber.com.br auth.sast.honorato-cyber.com.br
 
 O certificado HTTPS só sai quando o DNS já aponta para a VPS.
 
-## 3. Preparar o servidor
+## Atalho: instalação numa linha só
 
-Entre na VPS (`ssh root@<IP>`). O repositório é privado, então crie uma chave só de leitura para ele:
+Quando só dá para colar uma linha (celular, console web do provedor), `deploy/install-vps.sh` faz as seções 3 a 5 de uma vez: clona o repositório em `/opt/acp`, roda o bootstrap, gera o `deploy/.env`, espera o DNS apontar para a VPS, sobe o stack, configura o realm do Keycloak e confere o HTTPS. Como root, na VPS:
 
 ```bash
-ssh-keygen -t ed25519 -N "" -f ~/.ssh/acp_deploy
-cat ~/.ssh/acp_deploy.pub
+curl -fsSL https://raw.githubusercontent.com/honoratowellington/appsec-control-plane/main/deploy/install-vps.sh | bash -s -- seu-email@exemplo.com
 ```
 
-No GitHub: repositório > **Settings > Deploy keys > Add deploy key**, cole a chave, **sem** marcar "Allow write access". Depois:
+Pode rodar de novo quantas vezes quiser (por exemplo, se o DNS ainda não tinha propagado). O log fica em `/var/log/acp-install.log`. Depois, siga a partir da seção 6 e não esqueça a chave dos backups (seção 4).
+
+## 3. Preparar o servidor
+
+Entre na VPS (`ssh root@<IP>`). O repositório é público, então o clone não precisa de chave. (Se ele voltar a ser privado, crie uma deploy key só de leitura: `ssh-keygen -t ed25519 -N "" -f ~/.ssh/acp_deploy`, cole a `.pub` em **Settings > Deploy keys** sem "Allow write access" e clone por `git@github.com:`.)
 
 ```bash
-printf 'Host github.com\n  IdentityFile ~/.ssh/acp_deploy\n' >> ~/.ssh/config
-git clone git@github.com:honoratowellington/appsec-control-plane.git /opt/acp
+git clone https://github.com/honoratowellington/appsec-control-plane.git /opt/acp
 cd /opt/acp
 bash deploy/bootstrap-vps.sh
 ```
